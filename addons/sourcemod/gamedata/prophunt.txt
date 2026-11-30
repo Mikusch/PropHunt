@@ -104,6 +104,13 @@
 				"linux64"	"169"
 				"windows64"	"168"
 			}
+			"CBaseEntity::ShouldCollide"
+			{
+				"linux"		"18"
+				"windows"	"17"
+				"linux64"	"18"
+				"windows64"	"17"
+			}
 			"CBaseEntity::Spawn"
 			{
 				"linux"		"25"
@@ -285,6 +292,24 @@
 					"bIgnoreSpecialAbility"
 					{
 						"type"	"bool"
+					}
+				}
+			}
+			"CBaseEntity::ShouldCollide"
+			{
+				"offset"	"CBaseEntity::ShouldCollide"
+				"hooktype"	"entity"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"collisionGroup"
+					{
+						"type"	"int"
+					}
+					"contentsMask"
+					{
+						"type"	"int"
 					}
 				}
 			}

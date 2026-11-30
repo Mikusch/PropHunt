@@ -208,7 +208,7 @@ static Action CommandListener_Build(int client, const char[] command, int argc)
 static Action CommandListener_TauntReleased(int client, const char[] command, int argc)
 {
 	// The client only sends the taunt command with a weapon out, but the key release always reaches the server
-	if (client != 0)
+	if (client != 0 && IsClientInGame(client))
 		PHPlayer(client).Taunt();
 
 	return Plugin_Continue;

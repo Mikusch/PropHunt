@@ -28,6 +28,10 @@
 #include <tf_econ_data>
 #include <pluginstatemanager>
 
+#undef REQUIRE_EXTENSIONS
+#include <safeproxy>
+#define REQUIRE_EXTENSIONS
+
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -938,7 +942,7 @@ static bool TraceEntityEnumerator_EnumerateTriggers(int entity, int client)
 			GetEntPropVector(client, Prop_Data, "m_vecMaxs", maxs);
 			
 			// If it hit, do a second trace to determine whether the player is directly above the trigger
-			trace = TR_TraceHullFilterEx(origin, endPos, mins, maxs, MASK_PLAYERSOLID, TraceEntityFilter_IgnorePlayerAndFakeProp, client);
+			trace = TR_TraceHullFilterEx(origin, endPos, mins, maxs, MASK_PLAYERSOLID, TraceEntityFilter_IgnorePlayerAndFakeProps, client);
 			if (TR_DidHit(trace))
 				didHit = false;
 			delete trace;
@@ -970,9 +974,9 @@ static bool TraceEntityFilter_IgnoreEntities(int entity, int mask)
 	return false;
 }
 
-static bool TraceEntityFilter_IgnorePlayerAndFakeProp(int entity, int mask, int client)
+static bool TraceEntityFilter_IgnorePlayerAndFakeProps(int entity, int mask, int client)
 {
-	return entity != client && (g_FakeProp[client] == 0 || EntRefToEntIndex(g_FakeProp[client]) != entity);
+	return entity != client && !IsFakeProp(entity) && !IsDecoy(entity);
 }
 
 static int SortFuncADTArray_PropCandidates(int index1, int index2, Handle array, Handle hndl)

@@ -18,6 +18,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static DynamicHook g_CBaseEntity_ShouldCollide;
 static DynamicHook g_CBaseEntity_Spawn;
 static DynamicHook g_CBaseEntity_TakeHealth;
 static DynamicHook g_CBaseEntity_ModifyOrAppendCriteria;
@@ -34,6 +35,7 @@ void DHooks_Init()
 	PSM_AddDynamicDetourFromConf("CTFPistol_ScoutPrimary::Push", CTFPistol_ScoutPrimary_Push_Pre, CTFPistol_ScoutPrimary_Push_Post, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPlayer::TeamFortress_CalculateMaxSpeed", _, CTFPlayer_TeamFortress_CalculateMaxSpeed_Post, .required = false);
 
+	g_CBaseEntity_ShouldCollide = PSM_AddDynamicHookFromConf("CBaseEntity::ShouldCollide", .required = false);
 	g_CBaseEntity_Spawn = PSM_AddDynamicHookFromConf("CBaseEntity::Spawn", .required = false);
 	g_CBaseEntity_TakeHealth = PSM_AddDynamicHookFromConf("CBaseEntity::TakeHealth", .required = false);
 	g_CBaseEntity_ModifyOrAppendCriteria = PSM_AddDynamicHookFromConf("CBaseEntity::ModifyOrAppendCriteria", .required = false);
@@ -68,6 +70,26 @@ void DHooks_OnEntityCreated(int entity, const char[] classname)
 		PSM_DHookEntity(g_CTFWeaponBaseGrenadeProj_Explode, Hook_Pre, entity, CTFWeaponBaseGrenadeProj_Explode_Pre);
 		PSM_DHookEntity(g_CTFWeaponBaseGrenadeProj_Explode, Hook_Post, entity, CTFWeaponBaseGrenadeProj_Explode_Post);
 	}
+}
+
+void DHooks_HookFakeProp(int entity)
+{
+	PSM_DHookEntity(g_CBaseEntity_ShouldCollide, Hook_Pre, entity, CFakeProp_ShouldCollide_Pre);
+}
+
+static MRESReturn CFakeProp_ShouldCollide_Pre(int entity, DHookReturn ret, DHookParam params)
+{
+	if (params.Get(1) == view_as<int>(COLLISION_GROUP_PLAYER_MOVEMENT) && tf_avoidteammates.BoolValue)
+	{
+		int teamContents = GetEntProp(entity, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Red) ? CONTENTS_TEAM1 : CONTENTS_TEAM2;
+		if (!(params.Get(2) & teamContents))
+		{
+			ret.Value = false;
+			return MRES_Supercede;
+		}
+	}
+
+	return MRES_Ignored;
 }
 
 static MRESReturn CTFPlayer_GetMaxHealthForBuffing_Post(int player, DHookReturn ret)

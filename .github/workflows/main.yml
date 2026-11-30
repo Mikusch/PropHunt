@@ -39,6 +39,7 @@ jobs:
             "https://raw.githubusercontent.com/DoctorMcKay/sourcemod-plugins/master/scripting/include/morecolors.inc"
             "https://raw.githubusercontent.com/Mikusch/StaticProps/master/include/StaticProps.inc"
             "https://raw.githubusercontent.com/Mikusch/PluginStateManager/master/addons/sourcemod/scripting/include/pluginstatemanager.inc"
+            "https://raw.githubusercontent.com/Mikusch/safeproxy/master/include/safeproxy.inc"
           )
 
           mkdir -p "${{ env.SCRIPTS_PATH }}/include"

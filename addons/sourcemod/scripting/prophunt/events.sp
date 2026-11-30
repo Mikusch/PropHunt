@@ -98,6 +98,19 @@ static void OnGameEvent_player_team(Event event, const char[] name, bool dontBro
 		return;
 
 	PHPlayer(client).TogglePropLock(false, false);
+
+	if (event.GetBool("disconnect"))
+		return;
+
+	// The event fires before the team changes
+	TFTeam team = view_as<TFTeam>(event.GetInt("team"));
+
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "base_boss")) != -1)
+	{
+		if (IsFakeProp(entity) || IsDecoy(entity))
+			CFakeProp(entity).UpdateCollisionGroup(client, team);
+	}
 }
 
 static void OnGameEvent_post_inventory_application(Event event, const char[] name, bool dontBroadcast)

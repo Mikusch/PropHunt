@@ -191,8 +191,8 @@ static Action CTFProjectile_Touch(int projectile, int other)
 {
 	SelfDamage_StartProjectileContact(projectile);
 
-	// Touching a fake prop is a hit, since balls, jars and cleavers only affect players
-	if (IsFakeProp(other) || IsDecoy(other))
+	// Touching a fake prop is a hit, since balls, jars and cleavers only affect players, but pipes can bounce off
+	if ((IsFakeProp(other) || IsDecoy(other)) && !FClassnameIs(projectile, "tf_projectile_pipe") && !FClassnameIs(projectile, "tf_projectile_pipe_remote"))
 		SelfDamage_MarkProjectileHit(projectile);
 
 	return Plugin_Continue;
@@ -204,18 +204,6 @@ static void CTFProjectile_TouchPost(int projectile, int other)
 
 	if (other == 0 && !IsCTFWeaponBaseGrenadeProj(projectile))
 		SelfDamage_SettleProjectile(projectile);
-}
-
-bool FakeProp_ShouldCollide(int entity, int collisiongroup, int contentsmask, bool originalResult)
-{
-	if (collisiongroup == view_as<int>(COLLISION_GROUP_PLAYER_MOVEMENT) && tf_avoidteammates.BoolValue)
-	{
-		int teamContents = GetEntProp(entity, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Red) ? CONTENTS_TEAM1 : CONTENTS_TEAM2;
-		if (!(contentsmask & teamContents))
-			return false;
-	}
-
-	return originalResult;
 }
 
 Action FakeProp_SetTransmit(int entity, int client)

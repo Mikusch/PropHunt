@@ -92,8 +92,17 @@ void TE_TFParticleEffect(const char[] name, const float origin[3])
 	TE_WriteFloat("m_vecOrigin[0]", origin[0]);
 	TE_WriteFloat("m_vecOrigin[1]", origin[1]);
 	TE_WriteFloat("m_vecOrigin[2]", origin[2]);
+	TE_WriteFloat("m_vecStart[0]", origin[0]);
+	TE_WriteFloat("m_vecStart[1]", origin[1]);
+	TE_WriteFloat("m_vecStart[2]", origin[2]);
+	TE_WriteAngles("m_vecAngles", ZERO_VECTOR);
 	TE_WriteNum("m_iParticleSystemIndex", index);
 	TE_WriteNum("entindex", -1);	// Otherwise the effect follows the world
+	TE_WriteNum("m_iAttachType", 0);
+	TE_WriteNum("m_iAttachmentPointIndex", 0);
+	TE_WriteNum("m_bResetParticles", 0);
+	TE_WriteNum("m_bCustomColors", 0);
+	TE_WriteNum("m_bControlPoint1", 0);
 	TE_SendToAll();
 }
 

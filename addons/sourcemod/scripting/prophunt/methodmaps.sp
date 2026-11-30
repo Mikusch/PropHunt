@@ -321,13 +321,6 @@ methodmap PHPlayer
 	{
 		int client = this.entindex;
 
-		float cooldown = this.NextDecoyTime - GetGameTime();
-		if (cooldown > 0.0)
-		{
-			PrintHintText(client, "%t", "PH_Decoy_Cooldown", RoundToCeil(cooldown));
-			return;
-		}
-
 		int max = ph_prop_decoy_max.IntValue;
 		if (max <= 0 || GameRules_GetRoundState() != RoundState_Stalemate || this.PropLockEnabled)
 		{
@@ -338,6 +331,13 @@ methodmap PHPlayer
 		if (this.GetDecoyCount() >= max)
 		{
 			PrintHintText(client, "%t", "PH_Decoy_LimitReached");
+			return;
+		}
+
+		float cooldown = this.NextDecoyTime - GetGameTime();
+		if (cooldown > 0.0)
+		{
+			PrintHintText(client, "%t", "PH_Decoy_Cooldown", RoundToCeil(cooldown));
 			return;
 		}
 

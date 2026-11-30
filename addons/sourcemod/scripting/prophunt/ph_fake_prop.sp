@@ -18,6 +18,18 @@ methodmap CFakeProp
 		return IsValidEntity(this.index);
 	}
 
+	public void UpdateCollisionGroup(int client, TFTeam team)
+	{
+		if (!LibraryExists("safeproxy") || !IsClientInGame(client) || IsFakeClient(client))
+			return;
+
+		// Teammates walk through fake props on the server, so their clients must not predict them as solid
+		if (tf_avoidteammates.BoolValue && view_as<int>(team) == GetEntProp(this.index, Prop_Send, "m_iTeamNum"))
+			SafeProxy_SetProp(this.index, "m_CollisionGroup", view_as<int>(COLLISION_GROUP_DEBRIS), client);
+		else
+			SafeProxy_UnsetProp(this.index, "m_CollisionGroup", client);
+	}
+
 	public static CFakeProp CreateFromPlayer(PHPlayer player)
 	{
 		float origin[3], angles[3];
@@ -71,7 +83,13 @@ methodmap CFakeProp
 			// base_boss is always sent to every client, which skips SetTransmit hooks
 			SetEdictFlags(entity, (GetEdictFlags(entity) & ~FL_EDICT_ALWAYS) | FL_EDICT_PVSCHECK);
 
-			PSM_SDKHook(entity, SDKHook_ShouldCollide, FakeProp_ShouldCollide);
+			DHooks_HookFakeProp(entity);
+
+			for (int client = 1; client <= MaxClients; client++)
+			{
+				if (IsClientInGame(client))
+					prop.UpdateCollisionGroup(client, TF2_GetClientTeam(client));
+			}
 		}
 
 		return prop;
