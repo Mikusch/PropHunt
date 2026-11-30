@@ -175,10 +175,10 @@ static MRESReturn CTFProjectile_GrapplingHook_HookTarget_Pre(int projectile, DHo
 
 static MRESReturn CTFPlayerShared_Heal_Pre(Address pShared, DHookParam params)
 {
-	int player = TF2Util_GetPlayerFromSharedAddress(pShared);
+	int player = GetPlayerFromSharedAddress(pShared);
 	
 	// Reduce healing from continuous sources (except control point bonus)
-	if (!TF2_IsPlayerInCondition(player, TFCond_HalloweenQuickHeal))
+	if (player != -1 && !TF2_IsPlayerInCondition(player, TFCond_HalloweenQuickHeal))
 	{
 		float amount = params.Get(2);
 		
@@ -243,7 +243,7 @@ static MRESReturn CTFPlayer_ModifyOrAppendCriteria_Post(int player, DHookParam p
 {
 	if (TF2_GetClientTeam(player) == TFTeam_Hunters)
 	{
-		int criteriaSet = params.Get(1);
+		Address criteriaSet = params.GetAddress(1);
 		
 		if (SDKCall_AI_CriteriaSet_FindCriterionIndex(criteriaSet, "crosshair_enemy") == -1)
 			return MRES_Ignored;

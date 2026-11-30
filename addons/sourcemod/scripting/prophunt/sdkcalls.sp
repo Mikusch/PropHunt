@@ -120,12 +120,12 @@ bool SDKCall_CTFSpellBook_CastSelfHeal(int player)
 	return g_CTFSpellBook_CastSelfHeal ? SDKCall(g_CTFSpellBook_CastSelfHeal, player) : false;
 }
 
-int SDKCall_AI_CriteriaSet_FindCriterionIndex(int criteriaSet, const char[] criteria)
+int SDKCall_AI_CriteriaSet_FindCriterionIndex(Address criteriaSet, const char[] criteria)
 {
 	return g_AI_CriteriaSet_FindCriterionIndex ? SDKCall(g_AI_CriteriaSet_FindCriterionIndex, criteriaSet, criteria) : -1;
 }
 
-void SDKCall_AI_CriteriaSet_RemoveCriteria(int criteriaSet, const char[] criteria)
+void SDKCall_AI_CriteriaSet_RemoveCriteria(Address criteriaSet, const char[] criteria)
 {
 	if (g_AI_CriteriaSet_RemoveCriteria)
 		SDKCall(g_AI_CriteriaSet_RemoveCriteria, criteriaSet, criteria);

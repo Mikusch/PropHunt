@@ -25,11 +25,15 @@
 			{
 				"linux"		"CTFWeaponBase::m_flEffectBarRegenTime+4"
 				"windows"	"CTFWeaponBase::m_flEffectBarRegenTime+4"
+				"linux64"	"CTFWeaponBase::m_flEffectBarRegenTime+4"
+				"windows64"	"CTFWeaponBase::m_flEffectBarRegenTime+4"
 			}
 			"CTFWeaponBase::m_pWeaponInfo"
 			{
 				"linux"		"CTFWeaponBase::m_flEffectBarRegenTime+16"
 				"windows"	"CTFWeaponBase::m_flEffectBarRegenTime+16"
+				"linux64"	"CTFWeaponBase::m_flEffectBarRegenTime+16"
+				"windows64"	"CTFWeaponBase::m_flEffectBarRegenTime+16"
 			}
 		}
 		"Signatures"
@@ -38,41 +42,57 @@
 			{
 				"linux"		"@_ZN9CTFPlayer22GetMaxHealthForBuffingEv"
 				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x53\x56\x57\x8B\xF9\xFF\xB7\x2A\x2A\x2A\x2A\xE8\x2A\x2A\x2A\x2A\x6A\x01\x6A\x00\x57"
+				"linux64"	"@_ZN9CTFPlayer22GetMaxHealthForBuffingEv"
+				"windows64"	"\x40\x53\x55\x56\x57\x41\x54\x48\x83\xEC\x2A\x48\x8B\xF9\x8B\x89\x2A\x2A\x2A\x2A\xE8\x2A\x2A\x2A\x2A\x45\x33\xC9"
 			}
 			"CTFProjectile_GrapplingHook::HookTarget"
 			{
 				"linux"		"@_ZN27CTFProjectile_GrapplingHook10HookTargetEP11CBaseEntity"
 				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x57\x8B\xF9\x8B\x87\x2A\x2A\x2A\x2A\x85\xC0\x0F\x84\x2A\x2A\x2A\x2A\xB9\xFF\x1F\x00\x00\x83\xF8\xFF\x74\x2A\x0F\xB7\xC8\x53\x8B\x1D\x2A\x2A\x2A\x2A\xC1\xE1\x04\x8D\x53\x04"
+				"linux64"	"@_ZN27CTFProjectile_GrapplingHook10HookTargetEP11CBaseEntity"
+				"windows64"	"\x40\x56\x57\x48\x81\xEC\x2A\x2A\x2A\x2A\x44\x8B\x81\x2A\x2A\x2A\x2A\x48\x8B\xF2\x48\x8B\xF9\x45\x85\xC0"
 			}
 			"CTFPlayerShared::Heal"
 			{
 				"linux"		"@_ZN15CTFPlayerShared4HealEP11CBaseEntityfffbP9CTFPlayer"
 				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x53\x56\x8B\x75\x08\x8B\xD9\x57\x0F\x57\xC0\x89\x5D\x2A\x56\xF3\x0F\x11\x45\x2A\xE8"
+				"linux64"	"@_ZN15CTFPlayerShared4HealEP11CBaseEntityfffbP9CTFPlayer"
+				"windows64"	"\x48\x89\x5C\x24\x08\x48\x89\x6C\x24\x10\x48\x89\x74\x24\x18\x57\x41\x54\x41\x55\x41\x56\x41\x57\x48\x83\xEC\x2A\x0F\x29\x74\x24\x2A\x48\x8B\xF2\x0F\x29\x7C\x24\x2A\x4C\x8B\xF1\x44\x0F\x29\x44\x24\x2A"
 			}
 			"CTFPlayer::TeamFortress_CalculateMaxSpeed"
 			{
 				"linux"		"@_ZNK9CTFPlayer30TeamFortress_CalculateMaxSpeedEb"
 				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x56\x8B\xF1\x8B\x0D\x2A\x2A\x2A\x2A\x57\x85\xC9\x0F\x84\x2A\x2A\x2A\x2A\x8B\x86\x2A\x2A\x2A\x2A\x8B\xBE"
+				"linux64"	"@_ZNK9CTFPlayer30TeamFortress_CalculateMaxSpeedEb"
+				"windows64"	"\x40\x53\x41\x56\x41\x57\x48\x81\xEC\x2A\x2A\x2A\x2A\x48\x8B\xD9\x44\x0F\xB6\xFA\x48\x8B\x0D\x2A\x2A\x2A\x2A\x48\x85\xC9"
 			}
 			"CTFSpellBook::CastSelfHeal"
 			{
 				"linux"		"@_ZN12CTFSpellBook12CastSelfHealEP9CTFPlayer"
 				"windows"	"\x53\x8B\xDC\x83\xEC\x08\x83\xE4\xF0\x83\xC4\x04\x55\x8B\x6B\x04\x89\x6C\x24\x04\x8B\xEC\x81\xEC\x2A\x2A\x2A\x2A\x56\x8B\x73\x08\x57\x8B\x86\x2A\x2A\x2A\x2A\xC1\xE8\x0B\xA8\x01"
+				"linux64"	"@_ZN12CTFSpellBook12CastSelfHealEP9CTFPlayer"
+				"windows64"	"\x40\x55\x41\x56\x41\x57\x48\x8D\xAC\x24\x2A\x2A\x2A\x2A\x48\x81\xEC\x2A\x2A\x2A\x2A\x8B\x81\x2A\x2A\x2A\x2A\x4C\x8B\xF1\xC1\xE8\x0B\x44\x0F\x29\xB4\x24\x2A\x2A\x2A\x2A\xA8\x01"
 			}
 			"AI_CriteriaSet::FindCriterionIndex"
 			{
 				"linux"		"@_ZNK14AI_CriteriaSet18FindCriterionIndexEPKc"
 				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x56\x57\xFF\x75\x08\x8B\xF9\xC7\x45\x2A\x00\x00\x00\x00\x8D\x4D\x2A\xC6\x45\x2A\x00\xE8\x2A\x2A\x2A\x2A\x0F\xB7\x77\x2A\x66\x8B\x45\x2A"
+				"linux64"	"@_ZNK14AI_CriteriaSet18FindCriterionIndexEPKc"
+				"windows64"	"\x48\x8B\xC4\x48\x89\x58\x18\x48\x89\x68\x20\x57\x48\x83\xEC\x2A\x48\x8B\xF9\xC7\x40\x2A\x00\x00\x00\x00\x48\x8D\x48\x08"
 			}
 			"AI_CriteriaSet::RemoveCriteria"
 			{
 				"linux"		"@_ZN14AI_CriteriaSet14RemoveCriteriaEPKc"
 				"windows"	"\x55\x8B\xEC\x56\xFF\x75\x08\x8B\xF1\xE8\x2A\x2A\x2A\x2A\x83\xF8\xFF\x74\x2A\x57"
+				"linux64"	"@_ZN14AI_CriteriaSet14RemoveCriteriaEPKc"
+				"windows64"	"\x48\x89\x5C\x24\x08\x57\x48\x83\xEC\x2A\x48\x8B\xF9\xE8\x2A\x2A\x2A\x2A\x8B\xD8\x83\xF8\xFF\x74\x2A\x66\x83\xFB\xFF\x74\x2A"
 			}
 			"CTFPistol_ScoutPrimary::Push"
 			{
 				"linux"		"@_ZN22CTFPistol_ScoutPrimary4PushEv"
 				"windows"	"\x53\x8B\xDC\x83\xEC\x2A\x83\xE4\xF0\x83\xC4\x04\x55\x8B\x6B\x04\x89\x6C\x24\x04\x8B\xEC\x81\xEC\x2A\x2A\x2A\x2A\x56\x8B\xC1\x57\x89\x45\x2A\xE8\x2A\x2A\x2A\x2A\x8B\xF8\x85\xFF\x0F\x84\x2A\x2A\x2A\x2A\x8B\x17\x8B\xCF\x8B\x92\x2A\x2A\x2A\x2A\xFF\xD2\x84\xC0\x0F\x84\x2A\x2A\x2A\x2A\x8B\x0D\x2A\x2A\x2A\x2A"
+				"linux64"	"@_ZN22CTFPistol_ScoutPrimary4PushEv"
+				"windows64"	"\x48\x89\x4C\x24\x08\x55\x57\x48\x8D\xAC\x24\x2A\x2A\x2A\x2A\x48\x81\xEC\x2A\x2A\x2A\x2A\xE8\x2A\x2A\x2A\x2A\x48\x89\x85\x2A\x2A\x2A\x2A\x48\x8B\xF8\x48\x85\xC0"
 			}
 		}
 		"Offsets"
@@ -81,71 +101,99 @@
 			{
 				"linux"		"169"
 				"windows"	"168"
+				"linux64"	"169"
+				"windows64"	"168"
 			}
 			"CBaseEntity::Spawn"
 			{
 				"linux"		"25"
 				"windows"	"24"
+				"linux64"	"25"
+				"windows64"	"24"
 			}
 			"CBaseEntity::TakeHealth"
 			{
 				"linux"		"67"
 				"windows"	"66"
+				"linux64"	"67"
+				"windows64"	"66"
 			}
 			"CBaseEntity::ModifyOrAppendCriteria"
 			{
 				"linux"		"125"
 				"windows"	"124"
+				"linux64"	"125"
+				"windows64"	"124"
 			}
 			"CBaseEntity::GetDamage"
 			{
 				"linux"		"136"
 				"windows"	"135"
+				"linux64"	"136"
+				"windows64"	"135"
 			}
 			"CTFWeaponBaseGrenadeProj::Explode"
 			{
 				"linux"		"237"
 				"windows"	"236"
+				"linux64"	"237"
+				"windows64"	"236"
 			}
 			"CTFWeaponBaseGun::FireProjectile"
 			{
 				"linux"		"480"
 				"windows"	"473"
+				"linux64"	"480"
+				"windows64"	"473"
 			}
 			"CTFWeaponBaseGun::GetProjectileDamage"
 			{
 				"linux"		"495"
 				"windows"	"488"
+				"linux64"	"495"
+				"windows64"	"488"
 			}
 			"CTFScatterGun::HasKnockback"
 			{
 				"linux"		"501"
 				"windows"	"494"
+				"linux64"	"501"
+				"windows64"	"494"
 			}
 			"CTFWeaponBaseMelee::Smack"
 			{
 				"linux"		"480"
 				"windows"	"473"
+				"linux64"	"480"
+				"windows64"	"473"
 			}
 			"sizeof(WeaponData_t)"
 			{
 				"linux"		"64"
 				"windows"	"64"
+				"linux64"	"64"
+				"windows64"	"64"
 			}
 			"WeaponData_t::m_nDamage"
 			{
 				"linux"		"1784"
 				"windows"	"1784"
+				"linux64"	"1828"
+				"windows64"	"1832"
 			}
 			"WeaponData_t::m_nBulletsPerShot"
 			{
 				"linux"		"1788"
 				"windows"	"1788"
+				"linux64"	"1832"
+				"windows64"	"1836"
 			}
 			"WeaponData_t::m_flTimeFireDelay"
 			{
 				"linux"		"1804"
 				"windows"	"1804"
+				"linux64"	"1848"
+				"windows64"	"1852"
 			}
 		}
 		"Functions"
@@ -261,7 +309,7 @@
 				{
 					"criteriaSet"
 					{
-						"type"	"int"
+						"type"	"objectptr"
 					}
 				}
 			}

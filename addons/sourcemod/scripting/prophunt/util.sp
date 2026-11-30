@@ -135,29 +135,50 @@ bool CloseEnough(float a, float b, float epsilon)
 	return FloatAbs(a - b) <= epsilon;
 }
 
-any GetWeaponData(int weapon)
+Address DereferencePointer(Address addr)
+{
+#if SOURCEMOD_V_MAJOR > 1 || SOURCEMOD_V_MINOR >= 13
+	return LoadAddressFromAddress(addr);
+#else
+	return view_as<Address>(LoadFromAddress(addr, NumberType_Int32));
+#endif
+}
+
+Address GetWeaponData(int weapon)
 {
 	int weaponMode = GetEntData(weapon, GetOffset("CTFWeaponBase::m_iWeaponMode"));
-	int weaponInfo = GetEntData(weapon, GetOffset("CTFWeaponBase::m_pWeaponInfo"));
-	return weaponInfo + (GetStructOffset("sizeof(WeaponData_t)") * weaponMode);
+	Address weaponInfo = DereferencePointer(GetEntityAddress(weapon) + view_as<Address>(GetOffset("CTFWeaponBase::m_pWeaponInfo")));
+	return weaponInfo + view_as<Address>(GetStructOffset("sizeof(WeaponData_t)") * weaponMode);
 }
 
 int GetWeaponDamage(int weapon)
 {
 	// m_pWeaponInfo->GetWeaponData( m_iWeaponMode ).m_nDamage
-	return LoadFromAddress(GetWeaponData(weapon) + GetStructOffset("WeaponData_t::m_nDamage"), NumberType_Int32);
+	return LoadFromAddress(GetWeaponData(weapon) + view_as<Address>(GetStructOffset("WeaponData_t::m_nDamage")), NumberType_Int32);
 }
 
 int GetWeaponBulletsPerShot(int weapon)
 {
 	// m_pWeaponInfo->GetWeaponData( m_iWeaponMode ).m_nBulletsPerShot
-	return LoadFromAddress(GetWeaponData(weapon) + GetStructOffset("WeaponData_t::m_nBulletsPerShot"), NumberType_Int32);
+	return LoadFromAddress(GetWeaponData(weapon) + view_as<Address>(GetStructOffset("WeaponData_t::m_nBulletsPerShot")), NumberType_Int32);
 }
 
 float GetWeaponTimeFireDelay(int weapon)
 {
 	// m_pWeaponInfo->GetWeaponData( m_iWeaponMode ).m_flTimeFireDelay
-	return view_as<float>(LoadFromAddress(GetWeaponData(weapon) + GetStructOffset("WeaponData_t::m_flTimeFireDelay"), NumberType_Int32));
+	return view_as<float>(LoadFromAddress(GetWeaponData(weapon) + view_as<Address>(GetStructOffset("WeaponData_t::m_flTimeFireDelay")), NumberType_Int32));
+}
+
+int GetPlayerFromSharedAddress(Address pShared)
+{
+	Address offset = view_as<Address>(FindSendPropInfo("CTFPlayer", "m_Shared"));
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && GetEntityAddress(client) + offset == pShared)
+			return client;
+	}
+	
+	return -1;
 }
 
 bool GetConfigByModel(const char[] model, PropConfig config)
