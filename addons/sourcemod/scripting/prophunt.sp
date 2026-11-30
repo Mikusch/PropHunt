@@ -555,7 +555,7 @@ bool SearchForProps(int client, char[] message, int maxlength)
 	
 	// A static prop hit reports the world, with the prop index + 1 as the hitbox
 	if (TR_GetEntityIndex() == 0 && TR_GetHitBoxIndex() > 0)
-		AddPropCandidate(candidates, Prop_Static, TR_GetHitBoxIndex() - 1, 1.0, false);
+		AddPropCandidate(candidates, Prop_Static, TR_GetHitBoxIndex() - 1, true, 1.0, false);
 	
 	TR_EnumerateEntities(eyePosition, endPosition, PARTITION_SOLID_EDICTS, RayType_EndPoint, TraceEntityEnumerator_AddPropCandidates, candidates);
 	
@@ -567,23 +567,34 @@ bool SearchForProps(int client, char[] message, int maxlength)
 		maxs[i] = eyePosition[i] > endPosition[i] ? eyePosition[i] : endPosition[i];
 	}
 	
-	int props[64];
+	int props[256];
 	int count = StaticProp_FindInBox(props, sizeof(props), mins, maxs);
 	for (int i = 0; i < count; i++)
 	{
 		SolidType_t solid;
 		float fraction;
 		if (StaticProp_GetSolidType(props[i], solid) && solid == SOLID_NONE && IntersectRayWithStaticProp(props[i], eyePosition, endPosition, fraction))
-			AddPropCandidate(candidates, Prop_Static, props[i], fraction, fraction == 0.0);
+			AddPropCandidate(candidates, Prop_Static, props[i], false, fraction, fraction == 0.0);
 	}
 	
 	candidates.SortCustom(SortFuncADTArray_PropCandidates);
 	
 	bool found;
+	float maxFraction = 1.0;
 	for (int i = 0; i < candidates.Length && !found; i++)
 	{
 		PropCandidate candidate;
 		candidates.GetArray(i, candidate);
+		
+		if (!candidate.containsEye)
+		{
+			// The nearest solid prop is under the crosshair and hides everything behind it
+			if (candidate.fraction > maxFraction)
+				continue;
+			
+			if (candidate.solid)
+				maxFraction = candidate.fraction;
+		}
 		
 		char error[256];
 		if (candidate.type == Prop_Static)
@@ -600,11 +611,12 @@ bool SearchForProps(int client, char[] message, int maxlength)
 	return found;
 }
 
-void AddPropCandidate(ArrayList candidates, PHPropType type, int index, float fraction, bool containsEye)
+void AddPropCandidate(ArrayList candidates, PHPropType type, int index, bool solid, float fraction, bool containsEye)
 {
 	PropCandidate candidate;
 	candidate.type = type;
 	candidate.index = index;
+	candidate.solid = solid;
 	candidate.fraction = fraction;
 	candidate.containsEye = containsEye;
 	candidates.PushArray(candidate);
@@ -962,7 +974,7 @@ static bool TraceEntityEnumerator_AddPropCandidates(int entity, ArrayList candid
 	{
 		Handle trace = TR_ClipCurrentRayToEntityEx(MASK_SOLID, entity);
 		if (TR_DidHit(trace))
-			AddPropCandidate(candidates, Prop_Entity, entity, TR_GetFraction(trace), TR_StartSolid(trace));
+			AddPropCandidate(candidates, Prop_Entity, entity, true, TR_GetFraction(trace), TR_StartSolid(trace));
 		delete trace;
 	}
 	
@@ -987,6 +999,10 @@ static int SortFuncADTArray_PropCandidates(int index1, int index2, Handle array,
 	
 	if (candidate1.containsEye != candidate2.containsEye)
 		return candidate1.containsEye ? 1 : -1;
+	
+	// Non-solid props are only tested by their bounds, so prefer what the crosshair actually hits
+	if (candidate1.solid != candidate2.solid)
+		return candidate1.solid ? -1 : 1;
 	
 	return FloatCompare(candidate1.fraction, candidate2.fraction);
 }

@@ -108,33 +108,24 @@ void TE_TFParticleEffect(const char[] name, const float origin[3])
 
 bool IntersectRayWithStaticProp(int index, const float start[3], const float end[3], float &fraction)
 {
-	float origin[3], angles[3], mins[3], maxs[3];
-	if (!StaticProp_GetOrigin(index, origin) || !StaticProp_GetAngles(index, angles) || !StaticProp_GetOBBBounds(index, mins, maxs))
+	float mins[3], maxs[3];
+	if (!StaticProp_GetWorldSpaceBounds(index, mins, maxs))
 		return false;
-	
-	// The bounds are in local space, where the y-axis points left
-	float axes[3][3], offset[3], delta[3];
-	GetAngleVectors(angles, axes[0], axes[1], axes[2]);
-	NegateVector(axes[1]);
-	SubtractVectors(start, origin, offset);
-	SubtractVectors(end, start, delta);
-	
+
 	float enter = 0.0, leave = 1.0;
 	for (int i = 0; i < 3; i++)
 	{
-		float localStart = GetVectorDotProduct(offset, axes[i]);
-		float localDelta = GetVectorDotProduct(delta, axes[i]);
-		
-		if (localDelta == 0.0)
+		float delta = end[i] - start[i];
+		if (delta == 0.0)
 		{
-			if (localStart < mins[i] || localStart > maxs[i])
+			if (start[i] < mins[i] || start[i] > maxs[i])
 				return false;
-			
+
 			continue;
 		}
-		
-		float near = ((localDelta > 0.0 ? mins[i] : maxs[i]) - localStart) / localDelta;
-		float far = ((localDelta > 0.0 ? maxs[i] : mins[i]) - localStart) / localDelta;
+
+		float near = ((delta > 0.0 ? mins[i] : maxs[i]) - start[i]) / delta;
+		float far = ((delta > 0.0 ? maxs[i] : mins[i]) - start[i]) / delta;
 		
 		if (near > enter)
 			enter = near;

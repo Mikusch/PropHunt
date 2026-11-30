@@ -135,6 +135,7 @@ enum struct PropCandidate
 {
 	PHPropType type;
 	int index;
+	bool solid;
 	float fraction;
 	bool containsEye;
 }
