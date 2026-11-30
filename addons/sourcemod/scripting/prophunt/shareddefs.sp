@@ -35,6 +35,8 @@
 #define LOCK_SOUND		"buttons/button3.wav"
 #define UNLOCK_SOUND	"buttons/button24.wav"
 
+#define CONTROL_POINT_MODEL	"models/props_gameplay/cap_point_base.mdl"
+
 const TFTeam TFTeam_Props = TFTeam_Red;
 const TFTeam TFTeam_Hunters = TFTeam_Blue;
 

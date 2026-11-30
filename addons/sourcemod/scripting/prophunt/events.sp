@@ -49,7 +49,7 @@ static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBr
 		SetEntityHealth(client, TF2Util_GetEntityMaxHealth(client));
 
 		// Some things, like setting conditions, only works with a delay
-		CreateTimer(0.1, Timer_PropPostSpawn, GetClientSerial(client));
+		PSM_CreateTimer(0.1, Timer_PropPostSpawn, GetClientSerial(client));
 	}
 
 	// Prevent Spy from using TargetID to find props
@@ -145,7 +145,7 @@ static void OnGameEvent_teamplay_round_start(Event event, const char[] name, boo
 	g_InSetup = false;
 	g_IsLastPropStanding = false;
 	
-	delete g_ControlPointBonusTimer;
+	KillControlPointBonusTimer();
 	
 	// Start a truce to avoid murder before the round even started
 	GameRules_SetProp("m_bTruceActive", ph_setup_truce.BoolValue);
@@ -158,7 +158,7 @@ static void OnGameEvent_teamplay_round_start(Event event, const char[] name, boo
 
 static void OnGameEvent_teamplay_round_win(Event event, const char[] name, bool dontBroadcast)
 {
-	delete g_ControlPointBonusTimer;
+	KillControlPointBonusTimer();
 	
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -196,8 +196,8 @@ static void OnGameEvent_arena_round_start(Event event, const char[] name, bool d
 		{
 			AcceptEntityInput(timer, "Enable");
 			
-			HookSingleEntityOutput(timer, "OnSetupFinished", EntityOutput_OnSetupFinished, true);
-			HookSingleEntityOutput(timer, "OnFinished", EntityOutput_OnFinished, true);
+			PSM_HookSingleEntityOutput(timer, "OnSetupFinished", EntityOutput_OnSetupFinished, true);
+			PSM_HookSingleEntityOutput(timer, "OnFinished", EntityOutput_OnFinished, true);
 		}
 	}
 	
@@ -296,6 +296,14 @@ static void Timer_PropPostSpawn(Handle timer, int serial)
 	}
 }
 
+static void KillControlPointBonusTimer()
+{
+	if (g_ControlPointBonusTimer)
+		PSM_KillTimer(g_ControlPointBonusTimer);
+	
+	g_ControlPointBonusTimer = null;
+}
+
 static Action Timer_RefreshControlPointBonus(Handle timer)
 {
 	if (timer != g_ControlPointBonusTimer)
@@ -316,7 +324,7 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 	g_InSetup = false;
 	
 	// Setup control point bonus
-	g_ControlPointBonusTimer = CreateTimer(ph_bonus_refresh_interval.FloatValue, Timer_RefreshControlPointBonus, _, TIMER_REPEAT);
+	g_ControlPointBonusTimer = PSM_CreateTimer(ph_bonus_refresh_interval.FloatValue, Timer_RefreshControlPointBonus, _, TIMER_REPEAT);
 	TriggerTimer(g_ControlPointBonusTimer);
 	
 	for (int client = 1; client <= MaxClients; client++)

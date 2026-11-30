@@ -90,9 +90,9 @@ static void CDynamicProp_SpawnPost(int prop)
 	GetEntPropString(prop, Prop_Data, "m_ModelName", model, sizeof(model));
 	
 	// Hook the control point prop
-	if (StrEqual(model, "models/props_gameplay/cap_point_base.mdl"))
+	if (StrEqual(model, CONTROL_POINT_MODEL))
 	{
-		SDKHook(prop, SDKHook_StartTouch, ControlPoint_StartTouch);
+		PSM_SDKHook(prop, SDKHook_StartTouch, ControlPoint_StartTouch);
 		
 		// Create a taunt prop to outline the control point when the bonus is ready
 		int glow = CreateEntityByName("tf_taunt_prop");
@@ -119,9 +119,22 @@ static void CDynamicProp_SpawnPost(int prop)
 				SetVariantString("!activator");
 				AcceptEntityInput(glow, "SetParent", prop);
 				
-				SDKHook(glow, SDKHook_SetTransmit, GlowTauntProp_SetTransmit);
+				PSM_SDKHook(glow, SDKHook_SetTransmit, GlowTauntProp_SetTransmit);
 			}
 		}
+	}
+}
+
+void SDKHooks_RemoveControlPointGlows()
+{
+	int glow = -1;
+	while ((glow = FindEntityByClassname(glow, "tf_taunt_prop")) != -1)
+	{
+		char model[PLATFORM_MAX_PATH];
+		GetEntPropString(glow, Prop_Data, "m_ModelName", model, sizeof(model));
+
+		if (StrEqual(model, CONTROL_POINT_MODEL))
+			RemoveEntity(glow);
 	}
 }
 

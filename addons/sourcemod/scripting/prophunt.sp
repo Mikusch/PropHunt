@@ -128,6 +128,12 @@ public void OnPluginStart()
 	ReadPropConfig();
 }
 
+public void OnPluginEnd()
+{
+	if (PSM_IsEnabled())
+		PSM_SetPluginState(false);
+}
+
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	RegPluginLibrary("prophunt");
@@ -140,7 +146,6 @@ public void OnMapStart()
 	g_IsMapRunning = true;
 	
 	ReadMapConfig();
-	Precache();
 }
 
 public void OnMapEnd()
@@ -178,7 +183,12 @@ public void OnEntityCreated(int entity, const char[] classname)
 
 public void OnEntityDestroyed(int entity)
 {
-	if (!PSM_IsEnabled() || entity <= MaxClients)
+	if (!PSM_IsEnabled())
+		return;
+
+	PSM_SDKUnhook(entity);
+
+	if (entity <= MaxClients)
 		return;
 
 	SelfDamage_SettleProjectile(entity);
@@ -423,7 +433,7 @@ void OnPluginStateChanged(bool enabled)
 			OnClientPutInServer(client);
 		}
 		
-		OnMapStart();
+		Precache();
 
 		g_AntiCheatTimer = CreateTimer(0.1, Timer_CheckStaticPropInfo, _, TIMER_REPEAT);
 		
@@ -439,11 +449,21 @@ void OnPluginStateChanged(bool enabled)
 
 			PHPlayer(client).TogglePropLock(false, false);
 			ClearPropReveal(client);
+
+			ClearCustomModel(client);
+			SetEntityGravity(client, 1.0);
 		}
 
 		delete g_AntiCheatTimer;
 		delete g_ChatTipTimer;
 		delete g_ControlPointBonusTimer;
+
+		g_InSetup = false;
+
+		SDKHooks_RemoveControlPointGlows();
+
+		if (g_IsMapRunning)
+			GameRules_SetProp("m_bTruceActive", false);
 	}
 
 	if (g_IsMapRunning && GameRules_GetRoundState() >= RoundState_Preround)
@@ -452,6 +472,12 @@ void OnPluginStateChanged(bool enabled)
 
 void ReadPropConfig()
 {
+	for (int i = 0; i < g_PropConfigs.Length; i++)
+	{
+		Regex regex = g_PropConfigs.Get(i, PropConfig::regex);
+		delete regex;
+	}
+	
 	g_PropConfigs.Clear();
 	
 	char file[PLATFORM_MAX_PATH];
