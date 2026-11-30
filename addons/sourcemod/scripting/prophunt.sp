@@ -34,108 +34,6 @@
 
 #define PLUGIN_VERSION	"2.0.0"
 
-#define PLUGIN_TAG	"[{orange}PropHunt{default}]"
-
-#define DONT_BLEED		-1
-#define BLOOD_COLOR_RED	0
-
-// m_takedamage
-#define DAMAGE_NO			0
-#define DAMAGE_EVENTS_ONLY	1
-#define DAMAGE_YES			2
-
-#define EF_BONEMERGE		0x001
-#define EF_NOSHADOW			0x010
-#define EF_NORECEIVESHADOW	0x040
-
-#define HIDEHUD_TARGET_ID	(1 << 16)
-
-#define OBS_MODE_IN_EYE	4
-
-#define SF_TRIGGER_ALLOW_CLIENTS	0x01
-#define SF_TRIGGER_ALLOW_ALL		0x40
-
-#define ITEM_DEFINDEX_GRAPPLINGHOOK			1152
-#define ATTRIB_DEFINDEX_SEE_ENEMY_HEALTH	269
-
-#define ZERO_VECTOR	{ 0.0, 0.0, 0.0 }
-#define DOWN_VECTOR	{ 90.0, 0.0, 0.0 }
-
-#define MAP_CONFIG_FILEPATH		"configs/prophunt/maps/%s"
-#define PROP_CONFIG_FILEPATH	"configs/prophunt/props.cfg"
-
-#define SOUND_LAST_PROP	"prophunt/oneandonly_hq.mp3"
-#define LOCK_SOUND		"buttons/button3.wav"
-#define UNLOCK_SOUND	"buttons/button24.wav"
-
-const TFTeam TFTeam_Props = TFTeam_Red;
-const TFTeam TFTeam_Hunters = TFTeam_Blue;
-
-enum
-{
-	LOADOUT_POSITION_INVALID = -1,
-
-	// Weapons & Equipment
-	LOADOUT_POSITION_PRIMARY = 0,
-	LOADOUT_POSITION_SECONDARY,
-	LOADOUT_POSITION_MELEE,
-	LOADOUT_POSITION_UTILITY,
-	LOADOUT_POSITION_BUILDING,
-	LOADOUT_POSITION_PDA,
-	LOADOUT_POSITION_PDA2,
-
-	// Wearables. If you add new wearable slots, make sure you add them to IsWearableSlot() below this.
-	LOADOUT_POSITION_HEAD,
-	LOADOUT_POSITION_MISC,
-
-	// other
-	LOADOUT_POSITION_ACTION,
-
-	// More wearables, yay!
-	LOADOUT_POSITION_MISC2,
-
-	// taunts
-	LOADOUT_POSITION_TAUNT,
-	LOADOUT_POSITION_TAUNT2,
-	LOADOUT_POSITION_TAUNT3,
-	LOADOUT_POSITION_TAUNT4,
-	LOADOUT_POSITION_TAUNT5,
-	LOADOUT_POSITION_TAUNT6,
-	LOADOUT_POSITION_TAUNT7,
-	LOADOUT_POSITION_TAUNT8,
-
-	CLASS_LOADOUT_POSITION_COUNT,
-};
-
-// Prop types
-enum PHPropType
-{
-	Prop_None,		/**< Invalid or no prop */
-	Prop_Static,	/**< Static prop, index corresponds to position in static prop array */
-	Prop_Entity,	/**< Entity-based prop, index corresponds to entity reference */
-};
-
-char g_DefaultTauntSounds[][] =
-{
-	"Halloween.BlackCat",
-	"Halloween.Gremlin",
-	"Halloween.Werewolf",
-	"Halloween.Witch",
-	"Halloween.Banshee",
-	"Halloween.CrazyLaugh",
-	"Halloween.SFX",
-	"Halloween.Stabby",
-	"Fundraiser.Bell",
-	"Fundraiser.Tingsha",
-	"Fundraiser.PrayerBowl",
-	"Samurai.Exaltation",
-	"Samurai.Koto",
-	"Summer.Fireworks",
-	"Game.HappyBirthdayNoiseMaker",
-	"soccer.vuvezela",
-	"xmas.jingle_noisemaker"
-};
-
 // Globals
 bool g_IsMapRunning;
 bool g_InSetup;
@@ -175,6 +73,7 @@ ConVar ph_gravity_modifier;
 ConVar mp_bonusroundtime;
 ConVar tf_arena_round_time;
 
+#include "prophunt/shareddefs.sp"
 #include "prophunt/methodmaps.sp"
 #include "prophunt/structs.sp"
 
