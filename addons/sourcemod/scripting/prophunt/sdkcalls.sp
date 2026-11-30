@@ -46,7 +46,7 @@ static Handle PrepSDKCall_CTFSpellBook_CastSelfHeal(GameData gamedata)
 	
 	Handle call = EndPrepSDKCall();
 	if (!call)
-		LogMessage("Failed to create SDKCall: CTFSpellBook::CastSelfHeal");
+		LogError("Failed to create SDKCall: CTFSpellBook::CastSelfHeal");
 	
 	return call;
 }
@@ -60,7 +60,7 @@ static Handle PrepSDKCall_AI_CriteriaSet_FindCriterionIndex(GameData gamedata)
 	
 	Handle call = EndPrepSDKCall();
 	if (!call)
-		LogMessage("Failed to create SDKCall: AI_CriteriaSet::FindCriterionIndex");
+		LogError("Failed to create SDKCall: AI_CriteriaSet::FindCriterionIndex");
 	
 	return call;
 }
@@ -73,7 +73,7 @@ static Handle PrepSDKCall_AI_CriteriaSet_RemoveCriteria(GameData gamedata)
 	
 	Handle call = EndPrepSDKCall();
 	if (!call)
-		LogMessage("Failed to create SDKCall: AI_CriteriaSet::RemoveCriteria");
+		LogError("Failed to create SDKCall: AI_CriteriaSet::RemoveCriteria");
 	
 	return call;
 }
@@ -86,7 +86,7 @@ static Handle PrepSDKCall_CTeamplayRules_SetSwitchTeams(GameData gamedata)
 	
 	Handle call = EndPrepSDKCall();
 	if (!call)
-		LogMessage("Failed to create SDKCall: CTeamplayRules::SetSwitchTeams");
+		LogError("Failed to create SDKCall: CTeamplayRules::SetSwitchTeams");
 	
 	return call;
 }
@@ -99,7 +99,7 @@ static Handle PrepSDKCall_CBaseEntity_GetDamageType(GameData gamedata)
 	
 	Handle call = EndPrepSDKCall();
 	if (!call)
-		LogMessage("Failed to create SDKCall: CBaseEntity::GetDamageType");
+		LogError("Failed to create SDKCall: CBaseEntity::GetDamageType");
 	
 	return call;
 }
@@ -112,7 +112,7 @@ static Handle PrepSDKCall_CTFWeaponBaseGun_GetProjectileDamage(GameData gamedata
 	
 	Handle call = EndPrepSDKCall();
 	if (!call)
-		LogMessage("Failed to create SDKCall: CTFWeaponBaseGun::GetProjectileDamage");
+		LogError("Failed to create SDKCall: CTFWeaponBaseGun::GetProjectileDamage");
 	
 	return call;
 }
@@ -126,7 +126,7 @@ static Handle PrepSDKCall_CBaseEntity_TakeDamage(GameData gamedata)
 
 	Handle call = EndPrepSDKCall();
 	if (!call)
-		LogMessage("Failed to create SDKCall: CBaseEntity::TakeDamage");
+		SetFailState("Failed to create SDKCall for 'CBaseEntity::TakeDamage'");
 
 	return call;
 }
