@@ -36,7 +36,8 @@
 
 #define PLUGIN_TAG	"[{orange}PropHunt{default}]"
 
-#define DONT_BLEED	0
+#define DONT_BLEED		-1
+#define BLOOD_COLOR_RED	0
 
 // m_takedamage
 #define DAMAGE_NO			0
@@ -790,6 +791,8 @@ void ClearCustomModel(int client, bool notify = false)
 	
 	SetEntProp(client, Prop_Send, "m_bForcedSkin", false);
 	SetEntProp(client, Prop_Send, "m_nForcedSkin", 0);
+	
+	SetEntProp(client, Prop_Data, "m_bloodColor", BLOOD_COLOR_RED);
 	
 	SetVariantString("ParticleEffectStop");
 	AcceptEntityInput(client, "DispatchEffect");
