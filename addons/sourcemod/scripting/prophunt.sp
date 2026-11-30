@@ -967,7 +967,7 @@ static bool TraceEntityEnumerator_EnumerateTriggers(int entity, int client)
 static bool TraceEntityEnumerator_AddPropCandidates(int entity, ArrayList candidates)
 {
 	// Static props are passed as their prop index, the clip only hits an entity with that index if it is on the ray
-	if (entity > 0 && IsValidEntity(entity))
+	if (entity > 0 && IsValidEntity(entity) && !(GetEntProp(entity, Prop_Data, "m_fEffects") & EF_NODRAW))
 	{
 		Handle trace = TR_ClipCurrentRayToEntityEx(MASK_SOLID, entity);
 		if (TR_DidHit(trace))
