@@ -47,10 +47,6 @@
 #define EF_NOSHADOW			0x010
 #define EF_NORECEIVESHADOW	0x040
 
-#define DMG_MELEE	DMG_BLAST_SURFACE
-
-#define EFL_NO_ROTORWASH_PUSH	(1<<21)
-
 #define HIDEHUD_TARGET_ID	(1 << 16)
 
 #define OBS_MODE_IN_EYE	4
@@ -161,6 +157,7 @@ ConVar ph_hunter_damage_modifier_gun;
 ConVar ph_hunter_damage_modifier_melee;
 ConVar ph_hunter_damage_modifier_flamethrower;
 ConVar ph_hunter_damage_modifier_projectile;
+ConVar ph_hunter_damage_modifier_scoutprimary_push;
 ConVar ph_hunter_setup_freeze;
 ConVar ph_regenerate_last_prop;
 ConVar ph_bonus_refresh_interval;
@@ -188,6 +185,7 @@ ConVar tf_arena_round_time;
 #include "prophunt/offsets.sp"
 #include "prophunt/sdkcalls.sp"
 #include "prophunt/sdkhooks.sp"
+#include "prophunt/selfdamage.sp"
 #include "prophunt/util.sp"
 #include "prophunt/ph_fake_prop.sp"
 
@@ -219,6 +217,7 @@ public void OnPluginStart()
 	ConVars_Init();
 	Events_Init();
 	Forwards_Init();
+	SelfDamage_Init();
 	
 	LoadTranslations("common.phrases");
 	LoadTranslations("prophunt.phrases");
@@ -282,6 +281,8 @@ public void OnEntityDestroyed(int entity)
 	if (!PSM_IsEnabled() || entity <= MaxClients)
 		return;
 
+	SelfDamage_SettleProjectile(entity);
+
 	int ref = EntIndexToEntRef(entity);
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -304,11 +305,7 @@ public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname
 	if (!StrEqual(weaponname, "tf_weapon_flamethrower"))
 		return Plugin_Continue;
 	
-	// The damage of flame throwers is calculated as Damage x TimeFireDelay
-	float damage = GetWeaponDamage(weapon) * GetWeaponTimeFireDelay(weapon) * ph_hunter_damage_modifier_flamethrower.FloatValue;
-	int bitsDamageType = SDKCall_CBaseEntity_GetDamageType(weapon) | DMG_PREVENT_PHYSICS_FORCE;
-
-	SDKHooks_TakeDamage(client, weapon, client, damage, bitsDamageType, weapon);
+	SelfDamage_OnFlameThrowerFire(client, weapon);
 
 	// Allow Pyros to fly using their Flame Thrower
 	ApplyFlameThrowerVelocity(client);
@@ -335,6 +332,7 @@ public void OnClientDisconnect(int client)
 	
 	CheckLastPropStanding(client);
 	PHPlayer(client).TogglePropLock(false, false);
+	SelfDamage_OnClientDisconnect(client);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
@@ -511,8 +509,6 @@ void OnPluginStateChanged(bool enabled)
 		
 		OnMapStart();
 
-		SetEntProp(0, Prop_Data, "m_takedamage", DAMAGE_EVENTS_ONLY);
-
 		g_AntiCheatTimer = CreateTimer(0.1, Timer_CheckStaticPropInfo, _, TIMER_REPEAT);
 		
 		if (ph_chat_tip_interval.FloatValue > 0)
@@ -525,8 +521,6 @@ void OnPluginStateChanged(bool enabled)
 			if (IsClientInGame(client))
 				PHPlayer(client).TogglePropLock(false, false);
 		}
-
-		SetEntProp(0, Prop_Data, "m_takedamage", DAMAGE_NO);
 
 		delete g_AntiCheatTimer;
 		delete g_ChatTipTimer;

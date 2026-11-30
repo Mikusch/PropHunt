@@ -22,6 +22,8 @@ static DynamicHook g_CBaseEntity_Spawn;
 static DynamicHook g_CBaseEntity_TakeHealth;
 static DynamicHook g_CBaseEntity_ModifyOrAppendCriteria;
 static DynamicHook g_CTFScatterGun_HasKnockback;
+static DynamicHook g_CTFWeaponBaseGun_FireProjectile;
+static DynamicHook g_CTFWeaponBaseMelee_Smack;
 static DynamicHook g_CTFWeaponBaseGrenadeProj_Explode;
 
 void DHooks_Init()
@@ -29,12 +31,15 @@ void DHooks_Init()
 	PSM_AddDynamicDetourFromConf("CTFPlayer::GetMaxHealthForBuffing", _, CTFPlayer_GetMaxHealthForBuffing_Post, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFProjectile_GrapplingHook::HookTarget", CTFProjectile_GrapplingHook_HookTarget_Pre, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPlayerShared::Heal", CTFPlayerShared_Heal_Pre, _, .required = false);
+	PSM_AddDynamicDetourFromConf("CTFPistol_ScoutPrimary::Push", CTFPistol_ScoutPrimary_Push_Pre, CTFPistol_ScoutPrimary_Push_Post, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPlayer::TeamFortress_CalculateMaxSpeed", _, CTFPlayer_TeamFortress_CalculateMaxSpeed_Post, .required = false);
 
 	g_CBaseEntity_Spawn = PSM_AddDynamicHookFromConf("CBaseEntity::Spawn", .required = false);
 	g_CBaseEntity_TakeHealth = PSM_AddDynamicHookFromConf("CBaseEntity::TakeHealth", .required = false);
 	g_CBaseEntity_ModifyOrAppendCriteria = PSM_AddDynamicHookFromConf("CBaseEntity::ModifyOrAppendCriteria", .required = false);
 	g_CTFScatterGun_HasKnockback = PSM_AddDynamicHookFromConf("CTFScatterGun::HasKnockback", .required = false);
+	g_CTFWeaponBaseGun_FireProjectile = PSM_AddDynamicHookFromConf("CTFWeaponBaseGun::FireProjectile", .required = false);
+	g_CTFWeaponBaseMelee_Smack = PSM_AddDynamicHookFromConf("CTFWeaponBaseMelee::Smack", .required = false);
 	g_CTFWeaponBaseGrenadeProj_Explode = PSM_AddDynamicHookFromConf("CTFWeaponBaseGrenadeProj::Explode", .required = false);
 }
 
@@ -46,12 +51,21 @@ void DHooks_OnEntityCreated(int entity, const char[] classname)
 		PSM_DHookEntity(g_CBaseEntity_TakeHealth, Hook_Pre, entity, CTFPlayer_TakeHealth_Pre);
 		PSM_DHookEntity(g_CBaseEntity_ModifyOrAppendCriteria, Hook_Post, entity, CTFPlayer_ModifyOrAppendCriteria_Post);
 	}
-	else if (StrEqual(classname, "tf_weapon_scattergun"))
+	else if (IsCTFWeaponBaseGun(entity))
 	{
-		PSM_DHookEntity(g_CTFScatterGun_HasKnockback, Hook_Post, entity, CTFScatterGun_HasKnockback_Post);
+		PSM_DHookEntity(g_CTFWeaponBaseGun_FireProjectile, Hook_Post, entity, CTFWeaponBaseGun_FireProjectile_Post);
+
+		if (StrEqual(classname, "tf_weapon_scattergun"))
+			PSM_DHookEntity(g_CTFScatterGun_HasKnockback, Hook_Post, entity, CTFScatterGun_HasKnockback_Post);
+	}
+	else if (IsCTFWeaponBaseMelee(entity))
+	{
+		PSM_DHookEntity(g_CTFWeaponBaseMelee_Smack, Hook_Pre, entity, CTFWeaponBaseMelee_Smack_Pre);
+		PSM_DHookEntity(g_CTFWeaponBaseMelee_Smack, Hook_Post, entity, CTFWeaponBaseMelee_Smack_Post);
 	}
 	else if (IsCTFWeaponBaseGrenadeProj(entity))
 	{
+		PSM_DHookEntity(g_CTFWeaponBaseGrenadeProj_Explode, Hook_Pre, entity, CTFWeaponBaseGrenadeProj_Explode_Pre);
 		PSM_DHookEntity(g_CTFWeaponBaseGrenadeProj_Explode, Hook_Post, entity, CTFWeaponBaseGrenadeProj_Explode_Post);
 	}
 }
@@ -175,6 +189,22 @@ static MRESReturn CTFPlayerShared_Heal_Pre(Address pShared, DHookParam params)
 	return MRES_Ignored;
 }
 
+static MRESReturn CTFPistol_ScoutPrimary_Push_Pre(int weapon)
+{
+	SelfDamage_StartAttack(GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity"));
+	return MRES_Ignored;
+}
+
+static MRESReturn CTFPistol_ScoutPrimary_Push_Post(int weapon)
+{
+	// The shove always deals 1 damage
+	int owner = GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity");
+	if (SelfDamage_EndAttack(owner) == 0)
+		SelfDamage_Deal(owner, weapon, 1.0 * ph_hunter_damage_modifier_scoutprimary_push.FloatValue);
+
+	return MRES_Ignored;
+}
+
 static MRESReturn CTFPlayer_TeamFortress_CalculateMaxSpeed_Post(int client, DHookReturn ret)
 {
 	if (g_InSetup && ph_hunter_setup_freeze.BoolValue && TF2_GetClientTeam(client) == TFTeam_Hunters)
@@ -238,32 +268,48 @@ static MRESReturn CTFScatterGun_HasKnockback_Post(int scattergun, DHookReturn re
 	return MRES_Ignored;
 }
 
+static MRESReturn CTFWeaponBaseGun_FireProjectile_Post(int weapon, DHookReturn ret, DHookParam params)
+{
+	int player = params.Get(1);
+	int propHits = SelfDamage_EndAttack(player);
+	if (propHits == -1)
+		return MRES_Ignored;
+
+	int pellets = RoundToFloor(TF2Attrib_HookValueFloat(float(GetWeaponBulletsPerShot(weapon)), "mult_bullets_per_shot", weapon));
+	if (pellets > propHits)
+	{
+		float damage = SelfDamage_RemoveDamageBonus(weapon, SDKCall_CTFWeaponBaseGun_GetProjectileDamage(weapon));
+		SelfDamage_Deal(player, weapon, damage * (pellets - propHits) * ph_hunter_damage_modifier_gun.FloatValue);
+	}
+
+	return MRES_Ignored;
+}
+
+static MRESReturn CTFWeaponBaseMelee_Smack_Pre(int weapon)
+{
+	SelfDamage_StartAttack(GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity"));
+	return MRES_Ignored;
+}
+
+static MRESReturn CTFWeaponBaseMelee_Smack_Post(int weapon)
+{
+	int owner = GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity");
+	if (SelfDamage_EndAttack(owner) == 0)
+		SelfDamage_Deal(owner, weapon, GetWeaponDamage(weapon) * ph_hunter_damage_modifier_melee.FloatValue);
+
+	return MRES_Ignored;
+}
+
+static MRESReturn CTFWeaponBaseGrenadeProj_Explode_Pre(int projectile, DHookParam params)
+{
+	SelfDamage_StartProjectileContact(projectile);
+	return MRES_Ignored;
+}
+
 static MRESReturn CTFWeaponBaseGrenadeProj_Explode_Post(int projectile, DHookParam params)
 {
-	if (GetEntProp(projectile, Prop_Data, "m_iEFlags") & EFL_NO_ROTORWASH_PUSH)
-		return MRES_Ignored;
-	
-	int traceEnt = params.GetObjectVar(1, GetStructOffset("CGameTrace::m_pEnt"), ObjectValueType_CBaseEntityPtr);
-	if (IsEntityClient(traceEnt) || IsFakeProp(traceEnt))
-		return MRES_Ignored;
-
-	int thrower = GetEntPropEnt(projectile, Prop_Send, "m_hThrower");
-	if (thrower == traceEnt || !IsEntityClient(thrower) || !ShouldPlayerDealSelfDamage(thrower))
-		return MRES_Ignored;
-
-	int weapon = GetEntPropEnt(projectile, Prop_Send, "m_hLauncher");
-	float damage = GetEntPropFloat(projectile, Prop_Send, "m_flDamage") * ph_hunter_damage_modifier_projectile.FloatValue;
-	int bitsDamageType = params.Get(2) | DMG_PREVENT_PHYSICS_FORCE;
-
-	float mult = TF2Attrib_HookValueFloat(1.0, "mult_dmg", weapon);
-	if (mult > 0.0)
-		damage /= mult;
-
-	SDKHooks_TakeDamage(thrower, projectile, thrower, damage, bitsDamageType, weapon);
-	
-	// Some projectiles, like the cleaver, can explode multiple times, leading to huge damage towards the player.
-	// Set an unused entity flag to make sure each projectile only explodes once.
-	SetEntProp(projectile, Prop_Data, "m_iEFlags", GetEntProp(projectile, Prop_Data, "m_iEFlags") | EFL_NO_ROTORWASH_PUSH);
-	
+	// Cleavers and Sandman balls stay around after their first explosion
+	SelfDamage_EndProjectileContact();
+	SelfDamage_SettleProjectile(projectile);
 	return MRES_Ignored;
 }

@@ -22,7 +22,7 @@ static Handle g_CTFSpellBook_CastSelfHeal;
 static Handle g_AI_CriteriaSet_FindCriterionIndex;
 static Handle g_AI_CriteriaSet_RemoveCriteria;
 static Handle g_CTeamplayRules_SetSwitchTeams;
-static Handle g_CBaseEntity_GetDamageType;
+static Handle g_CBaseEntity_GetDamage;
 static Handle g_CTFWeaponBaseGun_GetProjectileDamage;
 
 void SDKCalls_Init(GameData gamedata)
@@ -31,7 +31,7 @@ void SDKCalls_Init(GameData gamedata)
 	g_AI_CriteriaSet_FindCriterionIndex = PrepSDKCall_AI_CriteriaSet_FindCriterionIndex(gamedata);
 	g_AI_CriteriaSet_RemoveCriteria = PrepSDKCall_AI_CriteriaSet_RemoveCriteria(gamedata);
 	g_CTeamplayRules_SetSwitchTeams = PrepSDKCall_CTeamplayRules_SetSwitchTeams(gamedata);
-	g_CBaseEntity_GetDamageType = PrepSDKCall_CBaseEntity_GetDamageType(gamedata);
+	g_CBaseEntity_GetDamage = PrepSDKCall_CBaseEntity_GetDamage(gamedata);
 	g_CTFWeaponBaseGun_GetProjectileDamage = PrepSDKCall_CTFWeaponBaseGun_GetProjectileDamage(gamedata);
 }
 
@@ -89,15 +89,15 @@ static Handle PrepSDKCall_CTeamplayRules_SetSwitchTeams(GameData gamedata)
 	return call;
 }
 
-static Handle PrepSDKCall_CBaseEntity_GetDamageType(GameData gamedata)
+static Handle PrepSDKCall_CBaseEntity_GetDamage(GameData gamedata)
 {
 	StartPrepSDKCall(SDKCall_Entity);
-	PrepSDKCall_SetFromConf(gamedata, SDKConf_Virtual, "CBaseEntity::GetDamageType");
-	PrepSDKCall_SetReturnInfo(SDKType_PlainOldData, SDKPass_Plain);
+	PrepSDKCall_SetFromConf(gamedata, SDKConf_Virtual, "CBaseEntity::GetDamage");
+	PrepSDKCall_SetReturnInfo(SDKType_Float, SDKPass_ByValue);
 	
 	Handle call = EndPrepSDKCall();
 	if (!call)
-		LogError("Failed to create SDKCall: CBaseEntity::GetDamageType");
+		LogError("Failed to create SDKCall: CBaseEntity::GetDamage");
 	
 	return call;
 }
@@ -137,9 +137,9 @@ void SDKCall_CTeamplayRules_SetSwitchTeams(bool shouldSwitch)
 		SDKCall(g_CTeamplayRules_SetSwitchTeams, shouldSwitch);
 }
 
-int SDKCall_CBaseEntity_GetDamageType(int entity)
+float SDKCall_CBaseEntity_GetDamage(int entity)
 {
-	return g_CBaseEntity_GetDamageType ? SDKCall(g_CBaseEntity_GetDamageType, entity) : DMG_GENERIC;
+	return g_CBaseEntity_GetDamage ? SDKCall(g_CBaseEntity_GetDamage, entity) : 0.0;
 }
 
 float SDKCall_CTFWeaponBaseGun_GetProjectileDamage(int weapon)

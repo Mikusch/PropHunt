@@ -20,14 +20,11 @@
 
 void SDKHooks_OnEntityCreated(int entity, const char[] classname)
 {
-	if (entity == 0)
-	{
-		PSM_SDKHook(entity, SDKHook_OnTakeDamagePost, CWorld_OnTakeDamagePost);
-	}
-	else if (IsEntityClient(entity))
+	if (IsEntityClient(entity))
 	{
 		PSM_SDKHook(entity, SDKHook_OnTakeDamage, CTFPlayer_OnTakeDamage);
 		PSM_SDKHook(entity, SDKHook_OnTakeDamagePost, CTFPlayer_OnTakeDamagePost);
+		PSM_SDKHook(entity, SDKHook_TraceAttack, CTFPlayer_TraceAttack);
 	}
 	else if (StrEqual(classname, "prop_dynamic"))
 	{
@@ -38,31 +35,19 @@ void SDKHooks_OnEntityCreated(int entity, const char[] classname)
 		PSM_SDKHook(entity, SDKHook_Touch, CHealthKit_Touch);
 		PSM_SDKHook(entity, SDKHook_TouchPost, CHealthKit_TouchPost);
 	}
-	else if (IsCTFBaseProjectile(entity) || IsCTFBaseRocket(entity))
+	else if (IsCTFBaseProjectile(entity) || IsCTFBaseRocket(entity) || IsCTFWeaponBaseGrenadeProj(entity))
 	{
-		PSM_SDKHook(entity, SDKHook_Touch, CTFProjectile_TouchPost);
+		PSM_SDKHook(entity, SDKHook_SpawnPost, CTFProjectile_SpawnPost);
+		PSM_SDKHook(entity, SDKHook_Touch, CTFProjectile_Touch);
+		PSM_SDKHook(entity, SDKHook_TouchPost, CTFProjectile_TouchPost);
 	}
-}
-
-static void CWorld_OnTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
-{
-	if (!IsEntityClient(attacker) || !ShouldPlayerDealSelfDamage(attacker))
-		return;
-	
-	float mult = TF2Attrib_HookValueFloat(1.0, "mult_dmg", weapon);
-	if (mult > 0.0)
-		damage /= mult;
-	
-	if (damagetype & DMG_MELEE)
-		damage *= ph_hunter_damage_modifier_melee.FloatValue;
-	else
-		damage *= ph_hunter_damage_modifier_gun.FloatValue;
-	
-	SDKHooks_TakeDamage(attacker, inflictor, attacker, damage, damagetype | DMG_PREVENT_PHYSICS_FORCE, weapon);
 }
 
 static Action CTFPlayer_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	if (IsProp(victim))
+		SelfDamage_OnPropDamaged(attacker, inflictor, weapon);
+
 	// Locked players are DAMAGE_NO to keep radius damage away, let direct damage through
 	if (PHPlayer(victim).PropLockEnabled)
 		SetEntProp(victim, Prop_Data, "m_takedamage", DAMAGE_YES);
@@ -81,6 +66,12 @@ static void CTFPlayer_OnTakeDamagePost(int victim, int attacker, int inflictor, 
 {
 	if (PHPlayer(victim).PropLockEnabled)
 		SetEntProp(victim, Prop_Data, "m_takedamage", DAMAGE_NO);
+}
+
+static Action CTFPlayer_TraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
+{
+	SelfDamage_OnTraceAttack(victim, attacker);
+	return Plugin_Continue;
 }
 
 static void CDynamicProp_SpawnPost(int prop)
@@ -171,30 +162,28 @@ static Action GlowTauntProp_SetTransmit(int entity, int client)
 	return Plugin_Continue;
 }
 
+static void CTFProjectile_SpawnPost(int projectile)
+{
+	SelfDamage_TrackProjectile(projectile);
+}
+
+static Action CTFProjectile_Touch(int projectile, int other)
+{
+	SelfDamage_StartProjectileContact(projectile);
+
+	// Touching a fake prop is a hit, since balls, jars and cleavers only affect players
+	if (IsFakeProp(other))
+		SelfDamage_MarkProjectileHit(projectile);
+
+	return Plugin_Continue;
+}
+
 static void CTFProjectile_TouchPost(int projectile, int other)
 {
-	int owner = GetEntPropEnt(projectile, Prop_Send, "m_hOwnerEntity");
-	if (owner == other || !IsEntityClient(owner) || !ShouldPlayerDealSelfDamage(owner))
-		return;
+	SelfDamage_EndProjectileContact();
 
-	if (other != 0 && !IsEntityClient(other) && !IsFakeProp(other))
-		return;
-
-	// Only deal self-damage once per projectile, as it can touch several entities before being removed
-	if (GetEntProp(projectile, Prop_Data, "m_iEFlags") & EFL_NO_ROTORWASH_PUSH)
-		return;
-
-	int weapon = GetEntPropEnt(projectile, Prop_Send, "m_hLauncher");
-	float damage = SDKCall_CTFWeaponBaseGun_GetProjectileDamage(weapon) * ph_hunter_damage_modifier_projectile.FloatValue;
-	int bitsDamageType = SDKCall_CBaseEntity_GetDamageType(weapon) | DMG_PREVENT_PHYSICS_FORCE;
-
-	float mult = TF2Attrib_HookValueFloat(1.0, "mult_dmg", weapon);
-	if (mult > 0.0)
-		damage /= mult;
-
-	SDKHooks_TakeDamage(owner, weapon, owner, damage, bitsDamageType, weapon);
-
-	SetEntProp(projectile, Prop_Data, "m_iEFlags", GetEntProp(projectile, Prop_Data, "m_iEFlags") | EFL_NO_ROTORWASH_PUSH);
+	if (other == 0 && !IsCTFWeaponBaseGrenadeProj(projectile))
+		SelfDamage_SettleProjectile(projectile);
 }
 
 Action FakeProp_SetTransmit(int entity, int client)
@@ -233,4 +222,10 @@ Action FakeProp_OnTakeDamage(int victim, int &attacker, int &inflictor, float &d
 	s_inForwardedDamage = false;
 
 	return Plugin_Handled;
+}
+
+Action FakeProp_TraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
+{
+	SelfDamage_OnTraceAttack(victim, attacker);
+	return Plugin_Continue;
 }

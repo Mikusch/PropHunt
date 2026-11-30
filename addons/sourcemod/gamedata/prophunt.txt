@@ -69,6 +69,11 @@
 				"linux"		"@_ZN14AI_CriteriaSet14RemoveCriteriaEPKc"
 				"windows"	"\x55\x8B\xEC\x56\xFF\x75\x08\x8B\xF1\xE8\x2A\x2A\x2A\x2A\x83\xF8\xFF\x74\x2A\x57"
 			}
+			"CTFPistol_ScoutPrimary::Push"
+			{
+				"linux"		"@_ZN22CTFPistol_ScoutPrimary4PushEv"
+				"windows"	"\x53\x8B\xDC\x83\xEC\x2A\x83\xE4\xF0\x83\xC4\x04\x55\x8B\x6B\x04\x89\x6C\x24\x04\x8B\xEC\x81\xEC\x2A\x2A\x2A\x2A\x56\x8B\xC1\x57\x89\x45\x2A\xE8\x2A\x2A\x2A\x2A\x8B\xF8\x85\xFF\x0F\x84\x2A\x2A\x2A\x2A\x8B\x17\x8B\xCF\x8B\x92\x2A\x2A\x2A\x2A\xFF\xD2\x84\xC0\x0F\x84\x2A\x2A\x2A\x2A\x8B\x0D\x2A\x2A\x2A\x2A"
+			}
 		}
 		"Offsets"
 		{
@@ -92,15 +97,20 @@
 				"linux"		"125"
 				"windows"	"124"
 			}
-			"CBaseEntity::GetDamageType"
+			"CBaseEntity::GetDamage"
 			{
-				"linux"		"135"
-				"windows"	"134"
+				"linux"		"136"
+				"windows"	"135"
 			}
 			"CTFWeaponBaseGrenadeProj::Explode"
 			{
 				"linux"		"237"
 				"windows"	"236"
+			}
+			"CTFWeaponBaseGun::FireProjectile"
+			{
+				"linux"		"480"
+				"windows"	"473"
 			}
 			"CTFWeaponBaseGun::GetProjectileDamage"
 			{
@@ -112,6 +122,11 @@
 				"linux"		"501"
 				"windows"	"494"
 			}
+			"CTFWeaponBaseMelee::Smack"
+			{
+				"linux"		"480"
+				"windows"	"473"
+			}
 			"sizeof(WeaponData_t)"
 			{
 				"linux"		"64"
@@ -122,15 +137,15 @@
 				"linux"		"1784"
 				"windows"	"1784"
 			}
+			"WeaponData_t::m_nBulletsPerShot"
+			{
+				"linux"		"1788"
+				"windows"	"1788"
+			}
 			"WeaponData_t::m_flTimeFireDelay"
 			{
 				"linux"		"1804"
 				"windows"	"1804"
-			}
-			"CGameTrace::m_pEnt"
-			{
-				"windows"	"76"
-				"linux"		"76"
 			}
 		}
 		"Functions"
@@ -189,6 +204,13 @@
 						"type"	"cbaseentity"
 					}
 				}
+			}
+			"CTFPistol_ScoutPrimary::Push"
+			{
+				"signature"	"CTFPistol_ScoutPrimary::Push"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
 			}
 			"CTFPlayer::TeamFortress_CalculateMaxSpeed"
 			{
@@ -260,6 +282,27 @@
 						"type"	"int"
 					}
 				}
+			}
+			"CTFWeaponBaseGun::FireProjectile"
+			{
+				"offset"	"CTFWeaponBaseGun::FireProjectile"
+				"hooktype"	"entity"
+				"return"	"cbaseentity"
+				"this"		"entity"
+				"arguments"
+				{
+					"pPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+				}
+			}
+			"CTFWeaponBaseMelee::Smack"
+			{
+				"offset"	"CTFWeaponBaseMelee::Smack"
+				"hooktype"	"entity"
+				"return"	"void"
+				"this"		"entity"
 			}
 			"CTFScatterGun::HasKnockback"
 			{

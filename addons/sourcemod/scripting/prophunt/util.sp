@@ -50,6 +50,14 @@ bool IsFakeProp(int entity)
 	return IsEntityClient(owner) && g_FakeProp[owner] == EntIndexToEntRef(entity);
 }
 
+bool IsProp(int entity)
+{
+	if (IsEntityClient(entity))
+		return IsClientInGame(entity) && IsPlayerAlive(entity) && TF2_GetClientTeam(entity) == TFTeam_Props;
+
+	return IsFakeProp(entity);
+}
+
 // Thanks to ficool2 for helping me with scary vector math
 bool IntersectionLineAABBFast(const float mins[3], const float maxs[3], const float start[3], const float dir[3], float far)
 {
@@ -138,6 +146,12 @@ int GetWeaponDamage(int weapon)
 {
 	// m_pWeaponInfo->GetWeaponData( m_iWeaponMode ).m_nDamage
 	return LoadFromAddress(GetWeaponData(weapon) + GetStructOffset("WeaponData_t::m_nDamage"), NumberType_Int32);
+}
+
+int GetWeaponBulletsPerShot(int weapon)
+{
+	// m_pWeaponInfo->GetWeaponData( m_iWeaponMode ).m_nBulletsPerShot
+	return LoadFromAddress(GetWeaponData(weapon) + GetStructOffset("WeaponData_t::m_nBulletsPerShot"), NumberType_Int32);
 }
 
 float GetWeaponTimeFireDelay(int weapon)
@@ -353,6 +367,16 @@ bool IsCTFWeaponBaseGrenadeProj(int entity)
 bool IsCTFBaseProjectile(int entity)
 {
 	return HasEntProp(entity, Prop_Data, "CTFBaseProjectileFlyThink");
+}
+
+bool IsCTFWeaponBaseGun(int entity)
+{
+	return HasEntProp(entity, Prop_Data, "CTFWeaponBaseGunZoomOutIn");
+}
+
+bool IsCTFWeaponBaseMelee(int entity)
+{
+	return HasEntProp(entity, Prop_Data, "CTFWeaponBaseMeleeSmack");
 }
 
 bool HasSingleSolidPhysicsModel(const char[] model)
