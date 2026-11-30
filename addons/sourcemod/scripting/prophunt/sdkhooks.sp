@@ -53,6 +53,10 @@ static Action CTFPlayer_OnTakeDamage(int victim, int &attacker, int &inflictor, 
 	if (PHPlayer(victim).PropLockEnabled)
 		SetEntProp(victim, Prop_Data, "m_takedamage", DAMAGE_YES);
 
+	// Damage falloff and the ragdoll depend on where the player is
+	if (PHPlayer(victim).IsInFreecam())
+		PHPlayer(victim).ReturnToBody();
+
 	// Props can't drown!
 	if (damagetype & DMG_DROWN && TF2_GetClientTeam(victim) == TFTeam_Props)
 	{
@@ -226,7 +230,7 @@ static void CTFProjectile_TouchPost(int projectile, int other)
 Action FakeProp_SetTransmit(int entity, int client)
 {
 	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	if (!IsEntityClient(owner) || GetEntProp(owner, Prop_Send, "m_nForceTauntCam"))
+	if (!IsEntityClient(owner) || GetEntProp(owner, Prop_Send, "m_nForceTauntCam") || PHPlayer(owner).IsInFreecam())
 		return Plugin_Continue;
 
 	if (client == owner)

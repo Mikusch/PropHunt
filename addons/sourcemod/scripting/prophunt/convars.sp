@@ -29,6 +29,7 @@ void ConVars_Init()
 	ph_prop_max_health = CreateConVar("ph_prop_max_health", "300", "Maximum health of props, regardless of prop size. Set to 0 to unrestrict health.");
 	ph_prop_afterburn_immune = CreateConVar("ph_prop_afterburn_immune", "1", "When set, props do not take afterburn damage.");
 	ph_prop_proplock_enabled = CreateConVar("ph_prop_proplock_enabled", "1", "When set, props are allowed to freeze in place.");
+	ph_prop_freecam_enabled = CreateConVar("ph_prop_freecam_enabled", "1", "When set, locked props are allowed to fly their camera around freely.");
 	ph_prop_decoy_max = CreateConVar("ph_prop_decoy_max", "2", "Maximum number of decoys each prop can have at once. Set to 0 to disable decoys.", _, true, 0.0);
 	ph_prop_decoy_cooldown = CreateConVar("ph_prop_decoy_cooldown", "15.0", "Time between placing decoys, in seconds.", _, true, 0.0);
 	ph_prop_decoy_stun_duration = CreateConVar("ph_prop_decoy_stun_duration", "5.0", "Duration of the stun on the Hunter who destroys a decoy, in seconds. Set to 0 to disable the stun.", _, true, 0.0);
@@ -56,6 +57,7 @@ void ConVars_Init()
 
 	PSM_AddConVarChangeHook(ph_prop_afterburn_immune, ConVarChanged_PropAfterburnImmune);
 	PSM_AddConVarChangeHook(ph_prop_proplock_enabled, ConVarChanged_PropPropLockEnabled);
+	PSM_AddConVarChangeHook(ph_prop_freecam_enabled, ConVarChanged_PropFreecamEnabled);
 	PSM_AddConVarChangeHook(ph_chat_tip_interval, ConVarChanged_ChatTipInterval);
 	PSM_AddConVarChangeHook(ph_gravity_modifier, ConVarChanged_GravityModifier);
 	
@@ -66,6 +68,19 @@ void ConVars_Init()
 	PSM_AddEnforcedConVar("tf_weapon_criticals", "0");
 	PSM_AddEnforcedConVar("mp_show_voice_icons", "0");
 	PSM_AddEnforcedConVar("mp_forcecamera", "1");
+	PSM_AddEnforcedConVar("sv_noclipspeed", "1");
+}
+
+static void ConVarChanged_PropFreecamEnabled(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	if (!convar.BoolValue)
+	{
+		for (int client = 1; client <= MaxClients; client++)
+		{
+			if (IsClientInGame(client))
+				PHPlayer(client).ToggleFreecam(false);
+		}
+	}
 }
 
 static void ConVarChanged_PropAfterburnImmune(ConVar convar, const char[] oldValue, const char[] newValue)

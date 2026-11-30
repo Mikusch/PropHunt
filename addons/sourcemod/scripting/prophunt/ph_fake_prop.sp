@@ -105,7 +105,7 @@ methodmap CFakeProp
 				continue;
 
 			float origin[3], mins[3], maxs[3];
-			GetClientAbsOrigin(client, origin);
+			PHPlayer(client).GetBodyOrigin(origin);
 			GetClientMins(client, mins);
 			GetClientMaxs(client, maxs);
 

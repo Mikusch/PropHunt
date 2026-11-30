@@ -27,6 +27,7 @@ static bool g_aPlayerStatsHasReceivedBonus[MAXPLAYERS + 1];
 static bool g_aPlayerStatsIsLastProp[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextTauntTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextDecoyTime[MAXPLAYERS + 1];
+static float g_aPlayerStatsLockOrigin[MAXPLAYERS + 1][3];
 
 methodmap PHPlayer
 {
@@ -162,6 +163,54 @@ methodmap PHPlayer
 		return GetPlayerMaxHealth(this.entindex);
 	}
 
+	public bool IsInFreecam()
+	{
+		return this.PropLockEnabled && GetEntityMoveType(this.entindex) == MOVETYPE_NOCLIP;
+	}
+
+	public void GetBodyOrigin(float origin[3])
+	{
+		if (this.PropLockEnabled)
+			origin = g_aPlayerStatsLockOrigin[this.entindex];
+		else
+			GetClientAbsOrigin(this.entindex, origin);
+	}
+
+	public void ReturnToBody()
+	{
+		TeleportEntity(this.entindex, g_aPlayerStatsLockOrigin[this.entindex], NULL_VECTOR, ZERO_VECTOR);
+	}
+
+	public bool ToggleFreecam(bool toggle)
+	{
+		if (this.IsInFreecam() == toggle)
+			return false;
+
+		int client = this.entindex;
+		int solidFlags = GetEntProp(client, Prop_Send, "m_usSolidFlags");
+
+		if (toggle)
+		{
+			if (!ph_prop_freecam_enabled.BoolValue || !this.PropLockEnabled || this.IsLastProp)
+				return false;
+
+			if (GetEntityFlags(client) & FL_DUCKING)
+				return false;
+
+			SetEntityMoveType(client, MOVETYPE_NOCLIP);
+
+			SetEntProp(client, Prop_Send, "m_usSolidFlags", solidFlags | view_as<int>(FSOLID_NOT_SOLID));
+		}
+		else
+		{
+			this.ReturnToBody();
+			SetEntityMoveType(client, MOVETYPE_NONE);
+			SetEntProp(client, Prop_Send, "m_usSolidFlags", solidFlags & ~view_as<int>(FSOLID_NOT_SOLID));
+		}
+
+		return true;
+	}
+
 	public bool TogglePropLock(bool toggle, bool playSound = true)
 	{
 		if (this.PropLockEnabled == toggle)
@@ -173,6 +222,8 @@ methodmap PHPlayer
 		{
 			if (IsPlayerInHurtTrigger(client))
 				return false;
+
+			GetClientAbsOrigin(client, g_aPlayerStatsLockOrigin[client]);
 
 			CFakeProp prop = CFakeProp.CreateFromPlayer(this);
 			if (!prop.IsValid())
@@ -209,10 +260,18 @@ methodmap PHPlayer
 		}
 		else
 		{
+			if (IsClientInGame(client))
+			{
+				MoveType moveType = GetEntityMoveType(client);
+				if (moveType == MOVETYPE_NONE || moveType == MOVETYPE_NOCLIP)
+					this.ReturnToBody();
+			}
+
 			this.PropLockEnabled = false;
 
 			if (IsClientInGame(client))
 			{
+				SetEntProp(client, Prop_Send, "m_usSolidFlags", GetEntProp(client, Prop_Send, "m_usSolidFlags") & ~view_as<int>(FSOLID_NOT_SOLID));
 				SetEntitySolid(client, SOLID_BBOX);
 				SetEntityCollisionGroup(client, view_as<int>(COLLISION_GROUP_PLAYER));
 				SetEntityRenderMode(client, RENDER_NORMAL);
@@ -262,10 +321,12 @@ methodmap PHPlayer
 		if (sound[0] == EOS)
 			return;
 		
+		int source = this.IsInFreecam() ? this.GetLockedProp().index : this.entindex;
+
 		if (PrecacheScriptSound(sound))
-			EmitGameSoundToAll(sound, this.entindex);
+			EmitGameSoundToAll(sound, source);
 		else if (PrecacheSound(sound))
-			EmitSoundToAll(sound, this.entindex, SNDCHAN_STATIC, 85, .pitch = GetRandomInt(90, 110));
+			EmitSoundToAll(sound, source, SNDCHAN_STATIC, 85, .pitch = GetRandomInt(90, 110));
 		
 		this.NextTauntTime = GetGameTime() + 2.0;
 	}

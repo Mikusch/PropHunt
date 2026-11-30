@@ -68,6 +68,11 @@
 		"en"		"As a {red}Prop{default}, press your special attack key to place a decoy of yourself. Hunters who destroy it get stunned!"
 	}
 
+	"PH_Tip_08"
+	{
+		"en"		"As a {red}Prop{default}, press jump while PropLock™ is engaged to fly your camera around freely."
+	}
+
 	"PH_PropLock_Enabled"
 	{
 		"en"		"PropLock™ Engaged"
@@ -150,7 +155,7 @@
 	
 	"PH_PropControls"
 	{
-		"en"		"%%+attack%% SELECT PROP %%+attack2%% LOCK PROP %%+attack3%% PLACE DECOY %%+taunt%% TAUNT %%+reload%% TOGGLE THIRDPERSON"
+		"en"		"%%+attack%% SELECT PROP %%+attack2%% LOCK PROP %%+jump%% FREECAM WHILE LOCKED %%+attack3%% PLACE DECOY %%+taunt%% TAUNT %%+reload%% TOGGLE THIRDPERSON"
 	}
 	
 	"PH_Bonus_Refreshed"

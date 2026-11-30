@@ -27,6 +27,9 @@ void Console_Init()
 	
 	PSM_AddCommandListener(CommandListener_Build, "build");
 	PSM_AddCommandListener(CommandListener_TauntReleased, "-taunt");
+	PSM_AddCommandListener(CommandListener_BlockInFreecam, "voicemenu");
+	PSM_AddCommandListener(CommandListener_BlockInFreecam, "taunt");
+	PSM_AddCommandListener(CommandListener_BlockInFreecam, "weapon_taunt");
 	
 	PSM_AddMultiTargetFilter("@prop", MultiTargetFilter_FilterProps, "PH_Target_Props", true);
 	PSM_AddMultiTargetFilter("@props", MultiTargetFilter_FilterProps, "PH_Target_Props", true);
@@ -210,6 +213,14 @@ static Action CommandListener_TauntReleased(int client, const char[] command, in
 	// The client only sends the taunt command with a weapon out, but the key release always reaches the server
 	if (client != 0 && IsClientInGame(client))
 		PHPlayer(client).Taunt();
+
+	return Plugin_Continue;
+}
+
+static Action CommandListener_BlockInFreecam(int client, const char[] command, int argc)
+{
+	if (client != 0 && IsClientInGame(client) && PHPlayer(client).IsInFreecam())
+		return Plugin_Handled;
 
 	return Plugin_Continue;
 }

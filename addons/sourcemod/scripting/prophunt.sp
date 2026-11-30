@@ -53,6 +53,7 @@ ConVar ph_prop_select_distance;
 ConVar ph_prop_max_health;
 ConVar ph_prop_afterburn_immune;
 ConVar ph_prop_proplock_enabled;
+ConVar ph_prop_freecam_enabled;
 ConVar ph_prop_decoy_max;
 ConVar ph_prop_decoy_cooldown;
 ConVar ph_prop_decoy_stun_duration;
@@ -267,6 +268,9 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if (!IsPlayerAlive(client))
 		return Plugin_Continue;
 	
+	if (PHPlayer(client).IsLastProp)
+		PHPlayer(client).ToggleFreecam(false);
+	
 	if (PHPlayer(client).PropLockEnabled && IsPlayerInHurtTrigger(client))
 		PHPlayer(client).TogglePropLock(false);
 	
@@ -336,14 +340,20 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		AcceptEntityInput(client, "SetCustomModelVisibletoSelf");
 	}
 	
-	// Pressing movement keys will undo a prop lock
-	if ((buttons & IN_FORWARD && buttonsChanged & IN_FORWARD) ||
-		(buttons & IN_BACK && buttonsChanged & IN_BACK) ||
-		(buttons & IN_MOVELEFT && buttonsChanged & IN_MOVELEFT) ||
-		(buttons & IN_MOVERIGHT && buttonsChanged & IN_MOVERIGHT) ||
-		(buttons & IN_JUMP && buttonsChanged & IN_JUMP))
+	if (PHPlayer(client).PropLockEnabled)
 	{
-		if (PHPlayer(client).PropLockEnabled)
+		// IN_JUMP lets a locked player fly their camera around, or undoes the prop lock if they can't
+		if (buttons & IN_JUMP && buttonsChanged & IN_JUMP)
+		{
+			if (!PHPlayer(client).ToggleFreecam(!PHPlayer(client).IsInFreecam()))
+				PHPlayer(client).TogglePropLock(false);
+		}
+		// Pressing movement keys will undo a prop lock, unless they move the camera
+		else if (!PHPlayer(client).IsInFreecam() && (
+			(buttons & IN_FORWARD && buttonsChanged & IN_FORWARD) ||
+			(buttons & IN_BACK && buttonsChanged & IN_BACK) ||
+			(buttons & IN_MOVELEFT && buttonsChanged & IN_MOVELEFT) ||
+			(buttons & IN_MOVERIGHT && buttonsChanged & IN_MOVERIGHT)))
 		{
 			PHPlayer(client).TogglePropLock(false);
 		}
@@ -351,6 +361,13 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	
 	// Show prop controls
 	PrintKeyHintText(client, "%t", "PH_PropControls");
+	
+	// Sprays would come from the camera
+	if (impulse == 201 && PHPlayer(client).IsInFreecam())
+	{
+		impulse = 0;
+		return Plugin_Changed;
+	}
 	
 	return Plugin_Continue;
 }
@@ -887,7 +904,7 @@ static void ConVarQuery_StaticPropInfo(QueryCookie cookie, int client, ConVarQue
 bool IsPlayerInHurtTrigger(int client)
 {
 	float origin[3], mins[3], maxs[3];
-	GetClientAbsOrigin(client, origin);
+	PHPlayer(client).GetBodyOrigin(origin);
 	GetClientMins(client, mins);
 	GetClientMaxs(client, maxs);
 
@@ -944,7 +961,7 @@ static bool TraceEntityEnumerator_EnumerateTriggers(int entity, int client)
 		if (didHit)
 		{
 			float origin[3];
-			GetClientAbsOrigin(client, origin);
+			PHPlayer(client).GetBodyOrigin(origin);
 			
 			float mins[3], maxs[3];
 			GetEntPropVector(client, Prop_Data, "m_vecMins", mins);
