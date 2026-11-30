@@ -18,89 +18,81 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-static StringMap g_offsets;
-static StringMap g_typeSizes;
+static StringMap g_Offsets;
+static GameData g_GameConf;
 
-void Offsets_Init(GameData gamedata)
+void Offsets_Init(GameData gameconf)
 {
-	g_offsets = new StringMap();
-	g_typeSizes = new StringMap();
-	
-	SetOffset(gamedata, "CTFWeaponBase", "m_iWeaponMode");
-	SetOffset(gamedata, "CTFWeaponBase", "m_pWeaponInfo");
-	
-	SetOffset(gamedata, "WeaponData_t", "m_nDamage");
-	SetOffset(gamedata, "WeaponData_t", "m_flTimeFireDelay");
-	
-	SetOffset(gamedata, "CGameTrace", "m_pEnt");
-	
-	SetTypeSize(gamedata, "WeaponData_t");
+	g_Offsets = new StringMap();
+	g_GameConf = view_as<GameData>(CloneHandle(gameconf));
 }
 
-any GetOffset(const char[] cls, const char[] prop)
+any GetOffset(const char[] key)
 {
-	char key[64];
-	Format(key, sizeof(key), "%s::%s", cls, prop);
-	
 	int offset;
-	if (!g_offsets.GetValue(key, offset))
-		ThrowError("Failed to find offset '%s'", key);
-	
+	if (!g_Offsets.GetValue(key, offset))
+	{
+		offset = ResolveRelativeOffset(g_GameConf, key);
+		g_Offsets.SetValue(key, offset);
+	}
+
 	return offset;
 }
 
-int GetTypeSize(const char[] key)
+any GetStructOffset(const char[] key)
 {
-	int size;
-	if (!g_typeSizes.GetValue(key, size))
-		ThrowError("Failed to find size for type '%s'", key);
-	
-	return size;
+	int offset = g_GameConf.GetOffset(key);
+	if (offset == -1)
+	{
+		ThrowError("Offset '%s' is missing from gamedata", key);
+	}
+
+	return offset;
 }
 
-static void SetOffset(GameData hGameConf, const char[] cls, const char[] prop)
+static int ResolveRelativeOffset(GameData gameconf, const char[] key)
 {
-	char key[64], base_key[64], base_prop[64];
-	Format(key, sizeof(key), "%s::%s", cls, prop);
-	Format(base_key, sizeof(base_key), "%s_BaseOffset", cls);
-	
-	// Get the actual offset, calculated using a base offset if present
-	if (hGameConf.GetKeyValue(base_key, base_prop, sizeof(base_prop)))
+	char spec[64];
+	if (!gameconf.GetKeyValue(key, spec, sizeof(spec)))
 	{
-		int base_offset = FindSendPropInfo(cls, base_prop);
-		if (base_offset == -1)
-		{
-			// If we found nothing, search on CBaseEntity instead
-			base_offset = FindSendPropInfo("CBaseEntity", base_prop);
-			if (base_offset == -1)
-			{
-				ThrowError("Failed to find base offset '%s::%s'", cls, base_prop);
-			}
-		}
-		
-		int offset = base_offset + hGameConf.GetOffset(key);
-		g_offsets.SetValue(key, offset);
+		ThrowError("Relative offset '%s' is missing from gamedata", key);
 	}
-	else
-	{
-		int offset = hGameConf.GetOffset(key);
-		if (offset == -1)
-		{
-			ThrowError("Failed to find offset '%s'", key);
-		}
-		
-		g_offsets.SetValue(key, offset);
-	}
-}
 
-static void SetTypeSize(GameData hGameConf, const char[] name)
-{
-	char key[64];
-	Format(key, sizeof(key), "sizeof(%s)", name);
-	
-	int size = hGameConf.GetOffset(key);
-	if (size == -1)
-		ThrowError("Failed to find size for type '%s'", name);
-	
-	g_typeSizes.SetValue(name, size);
+	int sign = 1;
+	int split = FindCharInString(spec, '+');
+	if (split == -1)
+	{
+		split = FindCharInString(spec, '-');
+		sign = -1;
+	}
+	if (split == -1)
+	{
+		ThrowError("Relative offset '%s' has a malformed spec '%s' (expected 'Class::prop+delta')", key, spec);
+	}
+
+	char anchor[64];
+	strcopy(anchor, sizeof(anchor), spec);
+	anchor[split] = '\0';
+	int delta = sign * StringToInt(spec[split + 1]);
+
+	int sep = StrContains(anchor, "::");
+	if (sep == -1)
+	{
+		ThrowError("Anchor '%s' for offset '%s' must be qualified as 'Class::prop'", anchor, key);
+	}
+
+	char cls[64];
+	strcopy(cls, sizeof(cls), anchor);
+	cls[sep] = '\0';
+
+	int base = FindSendPropInfo(cls, anchor[sep + 2]);
+	if (base <= 0)
+	{
+		ThrowError("Anchor '%s' for offset '%s' could not be resolved (FindSendPropInfo returned %d)", anchor, key, base);
+	}
+
+	int offset = base + delta;
+	LogMessage("Resolved offset %s = %d (anchor %s at %d, delta %d)", key, offset, anchor, base, delta);
+
+	return offset;
 }

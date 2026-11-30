@@ -21,10 +21,15 @@
 	{
 		"Keys"
 		{
-			"CTFWeaponBase_BaseOffset"
+			"CTFWeaponBase::m_iWeaponMode"
 			{
-				"linux"		"m_flEffectBarRegenTime"
-				"windows"	"m_flEffectBarRegenTime"
+				"linux"		"CTFWeaponBase::m_flEffectBarRegenTime+4"
+				"windows"	"CTFWeaponBase::m_flEffectBarRegenTime+4"
+			}
+			"CTFWeaponBase::m_pWeaponInfo"
+			{
+				"linux"		"CTFWeaponBase::m_flEffectBarRegenTime+16"
+				"windows"	"CTFWeaponBase::m_flEffectBarRegenTime+16"
 			}
 		}
 		"Signatures"
@@ -111,16 +116,6 @@
 			{
 				"linux"		"501"
 				"windows"	"494"
-			}
-			"CTFWeaponBase::m_iWeaponMode"
-			{
-				"linux"		"4"
-				"windows"	"4"
-			}
-			"CTFWeaponBase::m_pWeaponInfo"
-			{
-				"linux"		"16"
-				"windows"	"16"
 			}
 			"sizeof(WeaponData_t)"
 			{

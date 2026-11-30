@@ -129,21 +129,21 @@ bool CloseEnough(float a, float b, float epsilon)
 
 any GetWeaponData(int weapon)
 {
-	int weaponMode = GetEntData(weapon, GetOffset("CTFWeaponBase", "m_iWeaponMode"));
-	int weaponInfo = GetEntData(weapon, GetOffset("CTFWeaponBase", "m_pWeaponInfo"));
-	return weaponInfo + (GetTypeSize("WeaponData_t") * weaponMode);
+	int weaponMode = GetEntData(weapon, GetOffset("CTFWeaponBase::m_iWeaponMode"));
+	int weaponInfo = GetEntData(weapon, GetOffset("CTFWeaponBase::m_pWeaponInfo"));
+	return weaponInfo + (GetStructOffset("sizeof(WeaponData_t)") * weaponMode);
 }
 
 int GetWeaponDamage(int weapon)
 {
 	// m_pWeaponInfo->GetWeaponData( m_iWeaponMode ).m_nDamage
-	return LoadFromAddress(GetWeaponData(weapon) + GetOffset("WeaponData_t", "m_nDamage"), NumberType_Int32);
+	return LoadFromAddress(GetWeaponData(weapon) + GetStructOffset("WeaponData_t::m_nDamage"), NumberType_Int32);
 }
 
 float GetWeaponTimeFireDelay(int weapon)
 {
 	// m_pWeaponInfo->GetWeaponData( m_iWeaponMode ).m_flTimeFireDelay
-	return view_as<float>(LoadFromAddress(GetWeaponData(weapon) + GetOffset("WeaponData_t", "m_flTimeFireDelay"), NumberType_Int32));
+	return view_as<float>(LoadFromAddress(GetWeaponData(weapon) + GetStructOffset("WeaponData_t::m_flTimeFireDelay"), NumberType_Int32));
 }
 
 bool GetConfigByModel(const char[] model, PropConfig config)

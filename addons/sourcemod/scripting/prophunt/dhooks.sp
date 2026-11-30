@@ -265,7 +265,7 @@ static MRESReturn CTFWeaponBaseGrenadeProj_Explode_Post(int projectile, DHookPar
 	if (GetEntProp(projectile, Prop_Data, "m_iEFlags") & EFL_NO_ROTORWASH_PUSH)
 		return MRES_Ignored;
 	
-	int traceEnt = params.GetObjectVar(1, GetOffset("CGameTrace", "m_pEnt"), ObjectValueType_CBaseEntityPtr);
+	int traceEnt = params.GetObjectVar(1, GetStructOffset("CGameTrace::m_pEnt"), ObjectValueType_CBaseEntityPtr);
 	if (IsEntityClient(traceEnt) || IsFakeProp(traceEnt))
 		return MRES_Ignored;
 
