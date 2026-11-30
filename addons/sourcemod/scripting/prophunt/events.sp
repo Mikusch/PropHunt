@@ -22,7 +22,6 @@ void Events_Init()
 {
 	PSM_AddEventHook("player_spawn", OnGameEvent_player_spawn);
 	PSM_AddEventHook("player_death", OnGameEvent_player_death);
-	PSM_AddEventHook("npc_hurt", OnGameEvent_npc_hurt, EventHookMode_Pre);
 	PSM_AddEventHook("post_inventory_application", OnGameEvent_post_inventory_application);
 	PSM_AddEventHook("teamplay_round_start", OnGameEvent_teamplay_round_start);
 	PSM_AddEventHook("teamplay_round_win", OnGameEvent_teamplay_round_win);
@@ -81,12 +80,6 @@ static void OnGameEvent_player_death(Event event, const char[] name, bool dontBr
 	
 	PHPlayer(victim).TogglePropLock(false, false);
 	CheckLastPropStanding(victim);
-}
-
-static Action OnGameEvent_npc_hurt(Event event, const char[] name, bool dontBroadcast)
-{
-	int entindex = event.GetInt("entindex");
-	return IsFakeProp(entindex) ? Plugin_Stop : Plugin_Continue;
 }
 
 static void OnGameEvent_post_inventory_application(Event event, const char[] name, bool dontBroadcast)

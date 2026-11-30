@@ -26,8 +26,6 @@ static DynamicHook g_CTFWeaponBaseGrenadeProj_Explode;
 
 void DHooks_Init()
 {
-	PSM_AddDynamicDetourFromConf("CBaseEntity::TakeDamage", CBaseEntity_TakeDamage_Pre);
-
 	PSM_AddDynamicDetourFromConf("CTFPlayer::GetMaxHealthForBuffing", _, CTFPlayer_GetMaxHealthForBuffing_Post, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFProjectile_GrapplingHook::HookTarget", CTFProjectile_GrapplingHook_HookTarget_Pre, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPlayerShared::Heal", CTFPlayerShared_Heal_Pre, _, .required = false);
@@ -141,27 +139,6 @@ static MRESReturn CTFPlayer_GetMaxHealthForBuffing_Post(int player, DHookReturn 
 	}
 	
 	return MRES_Ignored;
-}
-
-static MRESReturn CBaseEntity_TakeDamage_Pre(int entity, DHookReturn ret, DHookParam params)
-{
-	if (!IsFakeProp(entity))
-		return MRES_Ignored;
-
-	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	if (!IsEntityClient(owner) || TF2_GetClientTeam(owner) != TFTeam_Props || !PHPlayer(owner).PropLockEnabled)
-		return MRES_Ignored;
-
-	// Transfer all damage on the locked prop to the owning player
-	Address info = params.GetAddress(1);
-
-	SetEntProp(owner, Prop_Data, "m_takedamage", DAMAGE_YES);
-	SDKCall_CBaseEntity_TakeDamage(owner, info);
-	SetEntProp(owner, Prop_Data, "m_takedamage", DAMAGE_NO);
-	
-	// The prop itself takes no damage
-	ret.Value = 0;
-	return MRES_Supercede;
 }
 
 static MRESReturn CTFProjectile_GrapplingHook_HookTarget_Pre(int projectile, DHookParam params)

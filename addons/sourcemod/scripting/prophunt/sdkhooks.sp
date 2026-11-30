@@ -27,6 +27,7 @@ void SDKHooks_OnEntityCreated(int entity, const char[] classname)
 	else if (IsEntityClient(entity))
 	{
 		PSM_SDKHook(entity, SDKHook_OnTakeDamage, CTFPlayer_OnTakeDamage);
+		PSM_SDKHook(entity, SDKHook_OnTakeDamagePost, CTFPlayer_OnTakeDamagePost);
 	}
 	else if (StrEqual(classname, "prop_dynamic"))
 	{
@@ -62,6 +63,10 @@ static void CWorld_OnTakeDamagePost(int victim, int attacker, int inflictor, flo
 
 static Action CTFPlayer_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	// Locked players are DAMAGE_NO to keep radius damage away, let direct damage through
+	if (PHPlayer(victim).PropLockEnabled)
+		SetEntProp(victim, Prop_Data, "m_takedamage", DAMAGE_YES);
+
 	// Props can't drown!
 	if (damagetype & DMG_DROWN && TF2_GetClientTeam(victim) == TFTeam_Props)
 	{
@@ -70,6 +75,12 @@ static Action CTFPlayer_OnTakeDamage(int victim, int &attacker, int &inflictor, 
 	}
 	
 	return Plugin_Continue;
+}
+
+static void CTFPlayer_OnTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
+{
+	if (PHPlayer(victim).PropLockEnabled)
+		SetEntProp(victim, Prop_Data, "m_takedamage", DAMAGE_NO);
 }
 
 static void CDynamicProp_SpawnPost(int prop)
@@ -193,4 +204,27 @@ Action FakeProp_SetTransmit(int entity, int client)
 		return Plugin_Handled;
 
 	return Plugin_Continue;
+}
+
+Action FakeProp_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	static bool s_inForwardedDamage;
+
+	// base_boss must not run its own damage logic
+	if (s_inForwardedDamage || !IsFakeProp(victim))
+		return Plugin_Handled;
+
+	int owner = GetEntPropEnt(victim, Prop_Send, "m_hOwnerEntity");
+	if (!IsClientInGame(owner) || !IsPlayerAlive(owner) || TF2_GetClientTeam(owner) != TFTeam_Props || !PHPlayer(owner).PropLockEnabled)
+		return Plugin_Handled;
+
+	if (inflictor == -1)
+		inflictor = attacker != -1 ? attacker : 0;
+
+	// Don't bypass hooks, CTFPlayer_OnTakeDamage has to let the damage through
+	s_inForwardedDamage = true;
+	SDKHooks_TakeDamage(owner, inflictor, attacker, damage, damagetype, weapon, damageForce, damagePosition, false);
+	s_inForwardedDamage = false;
+
+	return Plugin_Handled;
 }

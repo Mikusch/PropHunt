@@ -61,6 +61,7 @@ methodmap CFakeProp
 			SetEntityModel(entity, model);
 			SetEntProp(entity, Prop_Send, "m_nSequence", GetEntProp(player.entindex, Prop_Send, "m_nSequence"));	// must be AFTER SetModel!
 
+			PSM_SDKHook(entity, SDKHook_OnTakeDamage, FakeProp_OnTakeDamage);
 			PSM_SDKHook(entity, SDKHook_SetTransmit, FakeProp_SetTransmit);
 		}
 
