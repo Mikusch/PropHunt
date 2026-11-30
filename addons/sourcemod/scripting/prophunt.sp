@@ -53,6 +53,11 @@
 
 #define HIDEHUD_TARGET_ID	(1 << 16)
 
+#define OBS_MODE_IN_EYE	4
+
+#define SF_TRIGGER_ALLOW_CLIENTS	0x01
+#define SF_TRIGGER_ALLOW_ALL		0x40
+
 #define ITEM_DEFINDEX_GRAPPLINGHOOK			1152
 #define ATTRIB_DEFINDEX_SEE_ENEMY_HEALTH	269
 
@@ -272,6 +277,22 @@ public void OnEntityCreated(int entity, const char[] classname)
 	}
 }
 
+public void OnEntityDestroyed(int entity)
+{
+	if (!PSM_IsEnabled() || entity <= MaxClients)
+		return;
+
+	int ref = EntIndexToEntRef(entity);
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (g_FakeProp[client] == ref)
+		{
+			g_FakeProp[client] = 0;
+			PHPlayer(client).TogglePropLock(false);
+		}
+	}
+}
+
 public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname, bool &result)
 {
 	if (!PSM_IsEnabled())
@@ -324,6 +345,9 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if (!IsPlayerAlive(client))
 		return Plugin_Continue;
 	
+	if (PHPlayer(client).PropLockEnabled && IsPlayerInHurtTrigger(client))
+		PHPlayer(client).TogglePropLock(false);
+	
 	int buttonsChanged = GetEntProp(client, Prop_Data, "m_afButtonPressed") | GetEntProp(client, Prop_Data, "m_afButtonReleased");
 	
 	if (buttons & IN_ATTACK3 && buttonsChanged & IN_ATTACK3)
@@ -371,44 +395,9 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		{
 			PHPlayer(client).TogglePropLock(false);
 		}
-		else
+		else if (GameRules_GetRoundState() != RoundState_Stalemate || !PHPlayer(client).TogglePropLock(true))
 		{
-			bool allow = GameRules_GetRoundState() == RoundState_Stalemate;
-
-			if (allow)
-			{
-				g_DisallowPropLocking = false;
-
-				// Check if the player is currently above a trigger_hurt
-				float origin[3];
-				GetClientAbsOrigin(client, origin);
-				TR_EnumerateEntities(origin, DOWN_VECTOR, PARTITION_TRIGGER_EDICTS, RayType_Infinite, TraceEntityEnumerator_EnumerateTriggers, client);
-
-				// Check if player is trying to lock inside a hunter, by momentarily creating our locked prop
-				CFakeProp prop = CFakeProp.CreateFromPlayer(PHPlayer(client));
-				if (prop.IsValid())
-				{
-					float pos[3], mins[3], maxs[3];
-					GetEntPropVector(prop.index, Prop_Send, "m_vecOrigin", pos);
-					GetEntPropVector(prop.index, Prop_Data, "m_vecMins", mins);
-					GetEntPropVector(prop.index, Prop_Data, "m_vecMaxs", maxs);
-
-					TR_TraceHullFilter(pos, pos, mins, maxs, MASK_SOLID, TraceEntityFilter_IgnoreEntityAndOwner, prop.index, TRACE_ENTITIES_ONLY);
-					RemoveEntity(prop.index);
-
-					int entity = TR_GetEntityIndex();
-					if (IsEntityClient(entity) && GetClientTeam(entity) != GetClientTeam(client))
-						g_DisallowPropLocking = true;
-				}
-
-				allow = !g_DisallowPropLocking;
-				g_DisallowPropLocking = false;
-			}
-
-			if (allow)
-				PHPlayer(client).TogglePropLock(true);
-			else
-				PrintHintText(client, "%t", "PH_PropLock_Unavailable");
+			PrintHintText(client, "%t", "PH_PropLock_Unavailable");
 		}
 	}
 	
@@ -902,39 +891,81 @@ static void ConVarQuery_StaticPropInfo(QueryCookie cookie, int client, ConVarQue
 	KickClient(client, "%t", "PH_ConVarQuery_QueryNotOkay", cvarName);
 }
 
+bool IsPlayerInHurtTrigger(int client)
+{
+	float origin[3], mins[3], maxs[3];
+	GetClientAbsOrigin(client, origin);
+	GetClientMins(client, mins);
+	GetClientMaxs(client, maxs);
+
+	g_DisallowPropLocking = false;
+
+	TR_EnumerateEntitiesHull(origin, origin, mins, maxs, PARTITION_TRIGGER_EDICTS, TraceEntityEnumerator_TouchingHurtTriggers, client);
+
+	if (!g_DisallowPropLocking)
+		TR_EnumerateEntities(origin, DOWN_VECTOR, PARTITION_TRIGGER_EDICTS, RayType_Infinite, TraceEntityEnumerator_EnumerateTriggers, client);
+
+	bool inHurtTrigger = g_DisallowPropLocking;
+	g_DisallowPropLocking = false;
+
+	return inHurtTrigger;
+}
+
+static bool IsDamagingHurtTrigger(int entity)
+{
+	if (!FClassnameIs(entity, "trigger_hurt") || GetEntProp(entity, Prop_Data, "m_bDisabled"))
+		return false;
+
+	if (GetEntPropFloat(entity, Prop_Data, "m_flDamage") <= 0.0)
+		return false;
+
+	return (GetEntProp(entity, Prop_Data, "m_spawnflags") & (SF_TRIGGER_ALLOW_CLIENTS | SF_TRIGGER_ALLOW_ALL)) != 0;
+}
+
+static bool TraceEntityEnumerator_TouchingHurtTriggers(int entity, int client)
+{
+	if (!IsDamagingHurtTrigger(entity))
+		return true;
+
+	// The enumeration only tests bounding boxes, check against the actual brush
+	Handle trace = TR_ClipCurrentRayToEntityEx(MASK_ALL, entity);
+	bool didHit = TR_DidHit(trace);
+	delete trace;
+
+	g_DisallowPropLocking = didHit;
+	return !didHit;
+}
+
 static bool TraceEntityEnumerator_EnumerateTriggers(int entity, int client)
 {
-	if (FClassnameIs(entity, "trigger_hurt"))
+	if (IsDamagingHurtTrigger(entity))
 	{
-		if (!GetEntProp(entity, Prop_Data, "m_bDisabled"))
+		Handle trace = TR_ClipCurrentRayToEntityEx(MASK_PLAYERSOLID, entity);
+		bool didHit = TR_DidHit(trace);
+
+		float endPos[3];
+		TR_GetEndPosition(endPos, trace);
+
+		delete trace;
+
+		if (didHit)
 		{
-			Handle trace = TR_ClipCurrentRayToEntityEx(MASK_PLAYERSOLID, entity);
-			bool didHit = TR_DidHit(trace);
+			float origin[3];
+			GetClientAbsOrigin(client, origin);
 			
-			float endPos[3];
-			TR_GetEndPosition(endPos, trace);
+			float mins[3], maxs[3];
+			GetEntPropVector(client, Prop_Data, "m_vecMins", mins);
+			GetEntPropVector(client, Prop_Data, "m_vecMaxs", maxs);
 			
+			// If it hit, do a second trace to determine whether the player is directly above the trigger
+			trace = TR_TraceHullFilterEx(origin, endPos, mins, maxs, MASK_PLAYERSOLID, TraceEntityFilter_IgnorePlayerAndFakeProp, client);
+			if (TR_DidHit(trace))
+				didHit = false;
 			delete trace;
-			
-			if (didHit)
-			{
-				float origin[3];
-				GetClientAbsOrigin(client, origin);
-
-				float mins[3], maxs[3];
-				GetEntPropVector(client, Prop_Data, "m_vecMins", mins);
-				GetEntPropVector(client, Prop_Data, "m_vecMaxs", maxs);
-
-				// If it hit, do a second trace to determine whether the player is directly above the trigger
-				trace = TR_TraceHullFilterEx(origin, endPos, mins, maxs, MASK_PLAYERSOLID, TraceEntityFilter_IgnoreEntity, client);
-				if (TR_DidHit(trace))
-					didHit = false;
-				delete trace;
-			}
-			
-			g_DisallowPropLocking = didHit;
-			return !didHit;
 		}
+			
+		g_DisallowPropLocking = didHit;
+		return !didHit;
 	}
 	
 	return true;
@@ -945,9 +976,9 @@ static bool TraceEntityFilter_IgnoreEntity(int entity, int mask, any data)
 	return entity != data;
 }
 
-static bool TraceEntityFilter_IgnoreEntityAndOwner(int entity, int mask, any data)
+static bool TraceEntityFilter_IgnorePlayerAndFakeProp(int entity, int mask, int client)
 {
-	return entity != data && entity != GetEntPropEnt(data, Prop_Send, "m_hOwnerEntity");
+	return entity != client && (g_FakeProp[client] == 0 || EntRefToEntIndex(g_FakeProp[client]) != entity);
 }
 
 static void Timer_CheckStaticPropInfo(Handle timer)

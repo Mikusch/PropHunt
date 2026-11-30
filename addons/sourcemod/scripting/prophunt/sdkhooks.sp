@@ -200,7 +200,13 @@ static void CTFProjectile_TouchPost(int projectile, int other)
 Action FakeProp_SetTransmit(int entity, int client)
 {
 	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	if (client == owner && GetEntProp(client, Prop_Send, "m_nForceTauntCam") == 0)
+	if (!IsEntityClient(owner) || GetEntProp(owner, Prop_Send, "m_nForceTauntCam"))
+		return Plugin_Continue;
+
+	if (client == owner)
+		return Plugin_Handled;
+
+	if (!IsClientSourceTV(client) && GetEntPropEnt(client, Prop_Send, "m_hObserverTarget") == owner && GetEntProp(client, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE)
 		return Plugin_Handled;
 
 	return Plugin_Continue;

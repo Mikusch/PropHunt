@@ -46,7 +46,7 @@ bool IsFakeProp(int entity)
 	if (entity <= MaxClients || !IsValidEntity(entity))
 		return false;
 
-	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+	int owner = GetEntPropEnt(entity, Prop_Data, "m_hOwnerEntity");
 	return IsEntityClient(owner) && g_FakeProp[owner] == EntIndexToEntRef(entity);
 }
 
@@ -355,7 +355,7 @@ bool IsCTFBaseProjectile(int entity)
 	return HasEntProp(entity, Prop_Data, "CTFBaseProjectileFlyThink");
 }
 
-bool HasPhysicsModel(const char[] model)
+bool HasSingleSolidPhysicsModel(const char[] model)
 {
 	char physModel[PLATFORM_MAX_PATH], base[PLATFORM_MAX_PATH];
 	strcopy(base, sizeof(base), model);
@@ -363,7 +363,21 @@ bool HasPhysicsModel(const char[] model)
 
 	Format(physModel, sizeof(physModel), "%s.phy", base);
 
-	return FileExists(physModel, true);
+	File file = OpenFile(physModel, "rb", true);
+	if (!file)
+		return false;
+
+	// phyheader_t: int size, int id, int solidCount, long checkSum
+	int size, id, solidCount;
+	bool success = file.ReadInt32(size) && file.ReadInt32(id) && file.ReadInt32(solidCount);
+	delete file;
+
+	return success && solidCount == 1;
+}
+
+void SetEntitySolid(int entity, SolidType_t solid)
+{
+	RunScriptCode(entity, -1, -1, "self.SetSolid(%d)", solid);
 }
 
 void RunScriptCode(int entity, int activator, int caller, const char[] format, any...)

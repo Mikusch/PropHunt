@@ -148,49 +148,72 @@ methodmap PHPlayer
 		return GetPlayerMaxHealth(this.entindex);
 	}
 
-	public void TogglePropLock(bool toggle, bool playSound = true)
+	public bool TogglePropLock(bool toggle, bool playSound = true)
 	{
 		if (this.PropLockEnabled == toggle)
-			return;
+			return false;
 		
-		this.PropLockEnabled = toggle;
+		int client = this.entindex;
 		
 		if (toggle)
 		{
-			SetEntPropVector(this.entindex, Prop_Data, "m_vecAbsVelocity", ZERO_VECTOR);
-
-			DispatchKeyValueInt(this.entindex, "solid", SOLID_NONE);
-			DispatchKeyValueInt(this.entindex, "rendermode", RENDER_NONE);
-			RunScriptCode(this.entindex, -1, -1, "self.SetCollisionGroup(Constants.ECollisionGroup.COLLISION_GROUP_IN_VEHICLE)");
-			TF2_AddCondition(this.entindex, TFCond_ImmuneToPushback);
-			SetEntProp(this.entindex, Prop_Data, "m_takedamage", DAMAGE_NO); // All damage is passed on from the fake prop
+			if (IsPlayerInHurtTrigger(client))
+				return false;
 
 			CFakeProp prop = CFakeProp.CreateFromPlayer(this);
-			if (prop.IsValid())
-				g_FakeProp[this.entindex] = EntIndexToEntRef(prop.index);
+			if (!prop.IsValid())
+				return false;
 
-			PrintHintText(this.entindex, "%t", "PH_PropLock_Enabled");
+			if (prop.IsObstructed())
+			{
+				prop.Destroy();
+				return false;
+			}
+
+			this.PropLockEnabled = true;
+			g_FakeProp[client] = EntIndexToEntRef(prop.index);
+
+			SetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", ZERO_VECTOR);
+			SetEntityMoveType(client, MOVETYPE_NONE);
+
+			SetEntitySolid(client, SOLID_NONE);
+			SetEntityCollisionGroup(client, view_as<int>(COLLISION_GROUP_IN_VEHICLE));
+			SetEntityRenderMode(client, RENDER_NONE);
+			SetEntityFlags(client, GetEntityFlags(client) | FL_NOTARGET);
+			TF2_AddCondition(client, TFCond_ImmuneToPushback);
+
+			SetEntProp(client, Prop_Data, "m_takedamage", DAMAGE_NO);
+
+			SetVariantInt(false);
+			AcceptEntityInput(client, "SetCustomModelRotates");
+
+			PrintHintText(client, "%t", "PH_PropLock_Enabled");
 		}
 		else
 		{
-			DispatchKeyValueInt(this.entindex, "solid", SOLID_BBOX);
-			DispatchKeyValueInt(this.entindex, "rendermode", RENDER_NORMAL);
-			RunScriptCode(this.entindex, -1, -1, "self.SetCollisionGroup(Constants.ECollisionGroup.COLLISION_GROUP_PLAYER)");
-			TF2_RemoveCondition(this.entindex, TFCond_ImmuneToPushback);
-			SetEntProp(this.entindex, Prop_Data, "m_takedamage", DAMAGE_YES);
+			this.PropLockEnabled = false;
+
+			if (IsClientInGame(client))
+			{
+				SetEntitySolid(client, SOLID_BBOX);
+				SetEntityCollisionGroup(client, view_as<int>(COLLISION_GROUP_PLAYER));
+				SetEntityRenderMode(client, RENDER_NORMAL);
+				SetEntityFlags(client, GetEntityFlags(client) & ~FL_NOTARGET);
+				TF2_RemoveCondition(client, TFCond_ImmuneToPushback);
+				SetEntProp(client, Prop_Data, "m_takedamage", DAMAGE_YES);
+				SetEntityMoveType(client, MOVETYPE_WALK);
+
+				SetVariantInt(true);
+				AcceptEntityInput(client, "SetCustomModelRotates");
+			}
 
 			this.DestroyLockedProp();
 		}
 
-		SetVariantInt(!toggle);
-		AcceptEntityInput(this.entindex, "SetCustomModelRotates");
-
-		SetEntityFlags(this.entindex, GetEntityFlags(this.entindex) ^ FL_NOTARGET);
-
-		SetEntityMoveType(this.entindex, toggle ? MOVETYPE_NONE : MOVETYPE_WALK);
-
 		if (playSound)
-			EmitSoundToClient(this.entindex, toggle ? LOCK_SOUND : UNLOCK_SOUND, _, SNDCHAN_STATIC);
+			EmitSoundToClient(client, toggle ? LOCK_SOUND : UNLOCK_SOUND, _, SNDCHAN_STATIC);
+
+		return true;
 	}
 
 	public void GetEffectiveModelName(char[] model, int size)
@@ -245,10 +268,10 @@ methodmap PHPlayer
 	public void DestroyLockedProp()
 	{
 		CFakeProp prop = this.GetLockedProp();
-		if (prop.IsValid())
-			RemoveEntity(prop.index);
-
 		g_FakeProp[this.entindex] = 0;
+
+		if (prop.IsValid())
+			prop.Destroy();
 	}
 
 	public void Reset()

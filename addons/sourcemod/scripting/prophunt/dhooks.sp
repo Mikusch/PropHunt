@@ -145,13 +145,13 @@ static MRESReturn CTFProjectile_GrapplingHook_HookTarget_Pre(int projectile, DHo
 {
 	int owner = GetEntPropEnt(projectile, Prop_Send, "m_hOwnerEntity");
 	
-	if (TF2_GetClientTeam(owner) == TFTeam_Hunters)
+	if (IsEntityClient(owner) && TF2_GetClientTeam(owner) == TFTeam_Hunters)
 	{
 		// Don't allow hunters to hook onto props
 		if (!params.IsNull(1))
 		{
 			int other = params.Get(1);
-			if (IsEntityClient(other) && TF2_GetClientTeam(other) == TFTeam_Props)
+			if ((IsEntityClient(other) && TF2_GetClientTeam(other) == TFTeam_Props) || IsFakeProp(other))
 				return MRES_Supercede;
 		}
 	}

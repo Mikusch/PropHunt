@@ -22,6 +22,7 @@ void Events_Init()
 {
 	PSM_AddEventHook("player_spawn", OnGameEvent_player_spawn);
 	PSM_AddEventHook("player_death", OnGameEvent_player_death);
+	PSM_AddEventHook("player_team", OnGameEvent_player_team);
 	PSM_AddEventHook("post_inventory_application", OnGameEvent_post_inventory_application);
 	PSM_AddEventHook("teamplay_round_start", OnGameEvent_teamplay_round_start);
 	PSM_AddEventHook("teamplay_round_win", OnGameEvent_teamplay_round_win);
@@ -31,6 +32,8 @@ void Events_Init()
 static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
+
+	PHPlayer(client).TogglePropLock(false, false);
 	
 	TFTeam team = TF2_GetClientTeam(client);
 
@@ -80,6 +83,15 @@ static void OnGameEvent_player_death(Event event, const char[] name, bool dontBr
 	
 	PHPlayer(victim).TogglePropLock(false, false);
 	CheckLastPropStanding(victim);
+}
+
+static void OnGameEvent_player_team(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client == 0)
+		return;
+
+	PHPlayer(client).TogglePropLock(false, false);
 }
 
 static void OnGameEvent_post_inventory_application(Event event, const char[] name, bool dontBroadcast)
