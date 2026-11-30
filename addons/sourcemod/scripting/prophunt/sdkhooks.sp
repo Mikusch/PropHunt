@@ -25,6 +25,7 @@ void SDKHooks_OnEntityCreated(int entity, const char[] classname)
 		PSM_SDKHook(entity, SDKHook_OnTakeDamage, CTFPlayer_OnTakeDamage);
 		PSM_SDKHook(entity, SDKHook_OnTakeDamagePost, CTFPlayer_OnTakeDamagePost);
 		PSM_SDKHook(entity, SDKHook_TraceAttack, CTFPlayer_TraceAttack);
+		PSM_SDKHook(entity, SDKHook_WeaponSwitchPost, CTFPlayer_WeaponSwitchPost);
 	}
 	else if (StrEqual(classname, "prop_dynamic"))
 	{
@@ -72,6 +73,12 @@ static Action CTFPlayer_TraceAttack(int victim, int &attacker, int &inflictor, f
 {
 	SelfDamage_OnTraceAttack(victim, attacker);
 	return Plugin_Continue;
+}
+
+static void CTFPlayer_WeaponSwitchPost(int client, int weapon)
+{
+	if (PHPlayer(client).IsLastProp && weapon != -1)
+		SetEntProp(weapon, Prop_Send, "m_fEffects", GetEntProp(weapon, Prop_Send, "m_fEffects") | EF_NODRAW);
 }
 
 static void CDynamicProp_SpawnPost(int prop)

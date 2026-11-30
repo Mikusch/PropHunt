@@ -183,6 +183,9 @@ public void OnEntityDestroyed(int entity)
 
 	SelfDamage_SettleProjectile(entity);
 
+	// Dropped healthkits remove themselves when picked up, so their TouchPost hook never runs
+	g_InHealthKitTouch = false;
+
 	int ref = EntIndexToEntRef(entity);
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -267,7 +270,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	// IN_ATTACK allows the player to pick a prop
 	if (buttons & IN_ATTACK && buttonsChanged & IN_ATTACK)
 	{
-		if (GetPlayerWeaponSlot(client, 0) == -1 && !PHPlayer(client).PropLockEnabled)
+		if (GetPlayerWeaponSlot(client, 0) == -1 && !PHPlayer(client).PropLockEnabled && GameRules_GetRoundState() != RoundState_TeamWin)
 		{
 			if (CanPlayerChangeProp(client))
 			{
@@ -353,6 +356,19 @@ public Action TF2Items_OnGiveNamedItem(int client, char[] classname, int itemDef
 	return Plugin_Continue;
 }
 
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	if (!PSM_IsEnabled())
+		return;
+
+	if (condition == TFCond_Taunting && PHPlayer(client).IsLastProp)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+		if (weapon != -1)
+			SetEntProp(weapon, Prop_Send, "m_fEffects", GetEntProp(weapon, Prop_Send, "m_fEffects") | EF_NODRAW);
+	}
+}
+
 public void TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemDefIndex, int level, int quality, int entity)
 {
 	if (!PSM_IsEnabled())
@@ -418,8 +434,11 @@ void OnPluginStateChanged(bool enabled)
 	{
 		for (int client = 1; client <= MaxClients; client++)
 		{
-			if (IsClientInGame(client))
-				PHPlayer(client).TogglePropLock(false, false);
+			if (!IsClientInGame(client))
+				continue;
+
+			PHPlayer(client).TogglePropLock(false, false);
+			ClearPropReveal(client);
 		}
 
 		delete g_AntiCheatTimer;
@@ -427,7 +446,7 @@ void OnPluginStateChanged(bool enabled)
 		delete g_ControlPointBonusTimer;
 	}
 
-	if (GameRules_GetRoundState() >= RoundState_Preround)
+	if (g_IsMapRunning && GameRules_GetRoundState() >= RoundState_Preround)
 		SetWinningTeam(TFTeam_Unassigned);
 }
 

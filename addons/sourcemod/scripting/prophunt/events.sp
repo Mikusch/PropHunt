@@ -18,6 +18,8 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static bool g_IsRevealed[MAXPLAYERS + 1];
+
 void Events_Init()
 {
 	PSM_AddEventHook("player_spawn", OnGameEvent_player_spawn);
@@ -34,6 +36,7 @@ static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBr
 	int client = GetClientOfUserId(event.GetInt("userid"));
 
 	PHPlayer(client).TogglePropLock(false, false);
+	ClearPropReveal(client);
 	
 	TFTeam team = TF2_GetClientTeam(client);
 
@@ -41,6 +44,9 @@ static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBr
 	{
 		TF2_SetPlayerClass(client, TFClass_Scout, _, false);
 		AcceptEntityInput(client, "DisableShadow");
+
+		// Changing the class keeps the health of the class the player spawned as
+		SetEntityHealth(client, TF2Util_GetEntityMaxHealth(client));
 
 		// Some things, like setting conditions, only works with a delay
 		CreateTimer(0.1, Timer_PropPostSpawn, GetClientSerial(client));
@@ -97,6 +103,9 @@ static void OnGameEvent_player_team(Event event, const char[] name, bool dontBro
 static void OnGameEvent_post_inventory_application(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client == 0)
+		return;
+
 	if (TF2_GetClientTeam(client) == TFTeam_Props && !PHPlayer(client).IsLastProp)
 	{
 		// Fixes an exploit where you could keep your hunter weapons as a prop
@@ -161,26 +170,8 @@ static void OnGameEvent_teamplay_round_win(Event event, const char[] name, bool 
 		
 		if (TF2_GetClientTeam(client) == TFTeam_Props && IsPlayerAlive(client))
 		{
-			SetEntProp(client, Prop_Send, "m_bGlowEnabled", true);
 			PHPlayer(client).TogglePropLock(false, false);
-			
-			Event annotation = CreateEvent("show_annotation");
-			if (annotation)
-			{
-				char model[PLATFORM_MAX_PATH];
-				PHPlayer(client).GetEffectiveModelName(model, sizeof(model));
-				GetModelTidyName(model, model, sizeof(model));
-
-				char text[256];
-				Format(text, sizeof(text), "%T", "PH_Prop_Reveal_Annotation", client, client, model);
-
-				annotation.SetInt("id", client);
-				annotation.SetString("text", text);
-				annotation.SetInt("follow_entindex", client);
-				annotation.SetFloat("lifetime", mp_bonusroundtime.FloatValue);
-				annotation.SetBool("show_effect", true);
-				annotation.Fire();
-			}
+			RevealProp(client);
 		}
 	}
 	
@@ -223,6 +214,67 @@ static void OnGameEvent_arena_round_start(Event event, const char[] name, bool d
 			TF2Attrib_AddCustomPlayerAttribute(client, "no_attack", 1.0);
 		}
 	}
+}
+
+static void RevealProp(int prop)
+{
+	g_IsRevealed[prop] = true;
+
+	SetEdictFlags(prop, GetEdictFlags(prop) | FL_EDICT_ALWAYS);
+	SetEntProp(prop, Prop_Send, "m_bGlowEnabled", true);
+
+	// An annotation only follows entities that the client has already received
+	PSM_CreateTimer(REVEAL_ANNOTATION_DELAY, Timer_ShowRevealAnnotation, GetClientSerial(prop));
+}
+
+static void Timer_ShowRevealAnnotation(Handle timer, int serial)
+{
+	int prop = GetClientFromSerial(serial);
+	if (prop == 0 || !g_IsRevealed[prop])
+		return;
+
+	Event annotation = CreateEvent("show_annotation");
+	if (!annotation)
+		return;
+
+	char model[PLATFORM_MAX_PATH];
+	PHPlayer(prop).GetEffectiveModelName(model, sizeof(model));
+	GetModelTidyName(model, model, sizeof(model));
+
+	float origin[3];
+	GetClientAbsOrigin(prop, origin);
+
+	annotation.SetInt("id", prop);
+	annotation.SetInt("follow_entindex", prop);
+	annotation.SetFloat("worldPosX", origin[0]);
+	annotation.SetFloat("worldPosY", origin[1]);
+	annotation.SetFloat("worldPosZ", origin[2]);
+	annotation.SetFloat("lifetime", mp_bonusroundtime.FloatValue - REVEAL_ANNOTATION_DELAY);
+	annotation.SetBool("show_effect", true);
+
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || IsFakeClient(client))
+			continue;
+
+		char text[256];
+		Format(text, sizeof(text), "%T", "PH_Prop_Reveal_Annotation", client, prop, model);
+
+		annotation.SetString("text", text);
+		annotation.FireToClient(client);
+	}
+
+	annotation.Cancel();
+}
+
+void ClearPropReveal(int client)
+{
+	if (!g_IsRevealed[client])
+		return;
+
+	g_IsRevealed[client] = false;
+	SetEdictFlags(client, GetEdictFlags(client) & ~FL_EDICT_ALWAYS);
+	SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
 }
 
 static void Timer_PropPostSpawn(Handle timer, int serial)

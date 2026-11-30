@@ -20,6 +20,8 @@
 
 #define PLUGIN_TAG	"[{orange}PropHunt{default}]"
 
+#define REVEAL_ANNOTATION_DELAY	0.2
+
 #define ITEM_DEFINDEX_GRAPPLINGHOOK			1152
 #define ATTRIB_DEFINDEX_SEE_ENEMY_HEALTH	269
 
