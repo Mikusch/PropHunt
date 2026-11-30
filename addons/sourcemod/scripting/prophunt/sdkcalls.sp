@@ -22,6 +22,7 @@ static Handle g_CTFSpellBook_CastSelfHeal;
 static Handle g_AI_CriteriaSet_FindCriterionIndex;
 static Handle g_AI_CriteriaSet_RemoveCriteria;
 static Handle g_CTeamplayRules_SetSwitchTeams;
+static Handle g_CBaseEntity_GetMaxHealth;
 static Handle g_CBaseEntity_GetDamage;
 static Handle g_CTFWeaponBaseGun_GetProjectileDamage;
 
@@ -31,6 +32,7 @@ void SDKCalls_Init(GameData gamedata)
 	g_AI_CriteriaSet_FindCriterionIndex = PrepSDKCall_AI_CriteriaSet_FindCriterionIndex(gamedata);
 	g_AI_CriteriaSet_RemoveCriteria = PrepSDKCall_AI_CriteriaSet_RemoveCriteria(gamedata);
 	g_CTeamplayRules_SetSwitchTeams = PrepSDKCall_CTeamplayRules_SetSwitchTeams(gamedata);
+	g_CBaseEntity_GetMaxHealth = PrepSDKCall_CBaseEntity_GetMaxHealth(gamedata);
 	g_CBaseEntity_GetDamage = PrepSDKCall_CBaseEntity_GetDamage(gamedata);
 	g_CTFWeaponBaseGun_GetProjectileDamage = PrepSDKCall_CTFWeaponBaseGun_GetProjectileDamage(gamedata);
 }
@@ -89,6 +91,19 @@ static Handle PrepSDKCall_CTeamplayRules_SetSwitchTeams(GameData gamedata)
 	return call;
 }
 
+static Handle PrepSDKCall_CBaseEntity_GetMaxHealth(GameData gamedata)
+{
+	StartPrepSDKCall(SDKCall_Entity);
+	PrepSDKCall_SetFromConf(gamedata, SDKConf_Virtual, "CBaseEntity::GetMaxHealth");
+	PrepSDKCall_SetReturnInfo(SDKType_PlainOldData, SDKPass_Plain);
+	
+	Handle call = EndPrepSDKCall();
+	if (!call)
+		LogError("Failed to create SDKCall: CBaseEntity::GetMaxHealth");
+	
+	return call;
+}
+
 static Handle PrepSDKCall_CBaseEntity_GetDamage(GameData gamedata)
 {
 	StartPrepSDKCall(SDKCall_Entity);
@@ -135,6 +150,11 @@ void SDKCall_CTeamplayRules_SetSwitchTeams(bool shouldSwitch)
 {
 	if (g_CTeamplayRules_SetSwitchTeams)
 		SDKCall(g_CTeamplayRules_SetSwitchTeams, shouldSwitch);
+}
+
+int SDKCall_CBaseEntity_GetMaxHealth(int entity)
+{
+	return g_CBaseEntity_GetMaxHealth ? SDKCall(g_CBaseEntity_GetMaxHealth, entity) : GetEntProp(entity, Prop_Data, "m_iMaxHealth");
 }
 
 float SDKCall_CBaseEntity_GetDamage(int entity)

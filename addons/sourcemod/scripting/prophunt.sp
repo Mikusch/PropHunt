@@ -26,7 +26,6 @@
 #include <tf2attributes>
 #include <tf2items>
 #include <tf_econ_data>
-#include <tf2utils>
 #include <pluginstatemanager>
 
 #pragma semicolon 1

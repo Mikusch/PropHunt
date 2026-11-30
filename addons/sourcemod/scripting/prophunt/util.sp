@@ -58,7 +58,6 @@ bool IsProp(int entity)
 	return IsFakeProp(entity);
 }
 
-// Thanks to ficool2 for helping me with scary vector math
 bool IntersectionLineAABBFast(const float mins[3], const float maxs[3], const float start[3], const float dir[3], float far)
 {
 	// Test each cardinal plane (X, Y and Z) in turn
