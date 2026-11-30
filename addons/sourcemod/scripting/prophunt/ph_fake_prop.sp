@@ -20,12 +20,12 @@ methodmap CFakeProp
 
 	public void UpdateCollisionGroup(int client, TFTeam team)
 	{
-		if (!LibraryExists("safeproxy") || !IsClientInGame(client) || IsFakeClient(client))
+		if (!IsClientInGame(client) || IsFakeClient(client))
 			return;
 
-		// Teammates walk through fake props on the server, so their clients must not predict them as solid
+		// Teammates walk through fake props on the server, so their clients must not predict them as solid, but bullets still hit them
 		if (tf_avoidteammates.BoolValue && view_as<int>(team) == GetEntProp(this.index, Prop_Send, "m_iTeamNum"))
-			SafeProxy_SetProp(this.index, "m_CollisionGroup", view_as<int>(COLLISION_GROUP_DEBRIS), client);
+			SafeProxy_SetProp(this.index, "m_CollisionGroup", view_as<int>(COLLISION_GROUP_INTERACTIVE_DEBRIS), client);
 		else
 			SafeProxy_UnsetProp(this.index, "m_CollisionGroup", client);
 	}

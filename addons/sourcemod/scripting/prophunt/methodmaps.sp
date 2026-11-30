@@ -112,6 +112,7 @@ methodmap PHPlayer
 		public set(bool hasReceivedBonus)
 		{
 			g_aPlayerStatsHasReceivedBonus[this.entindex] = hasReceivedBonus;
+			SDKHooks_UpdateControlPointGlows(this.entindex);
 		}
 	}
 	

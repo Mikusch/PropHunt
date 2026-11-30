@@ -39,7 +39,8 @@
 #define DECOY_BREAK_SOUND		"Game.HappyBirthdayNoiseMaker"
 #define DECOY_BREAK_PARTICLE	"bday_confetti"
 
-#define CONTROL_POINT_MODEL	"models/props_gameplay/cap_point_base.mdl"
+#define CONTROL_POINT_MODEL			"models/props_gameplay/cap_point_base.mdl"
+#define CONTROL_POINT_GLOW_COLOR	"64 255 64 255"
 
 const TFTeam TFTeam_Props = TFTeam_Red;
 const TFTeam TFTeam_Hunters = TFTeam_Blue;

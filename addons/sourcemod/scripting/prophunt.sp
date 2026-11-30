@@ -27,10 +27,7 @@
 #include <tf2items>
 #include <tf_econ_data>
 #include <pluginstatemanager>
-
-#undef REQUIRE_EXTENSIONS
 #include <safeproxy>
-#define REQUIRE_EXTENSIONS
 
 #pragma semicolon 1
 #pragma newdecls required

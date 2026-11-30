@@ -94,46 +94,75 @@ static void CDynamicProp_SpawnPost(int prop)
 	{
 		PSM_SDKHook(prop, SDKHook_StartTouch, ControlPoint_StartTouch);
 		
-		// Create a taunt prop to outline the control point when the bonus is ready
-		int glow = CreateEntityByName("tf_taunt_prop");
+		// Outline the control point when the bonus is ready
+		int glow = CreateEntityByName("tf_glow");
 		if (glow != -1)
 		{
-			SetEntityModel(glow, model);
-			
-			float origin[3], angles[3];
-			GetEntPropVector(prop, Prop_Data, "m_vecAbsOrigin", origin);
-			GetEntPropVector(prop, Prop_Data, "m_angAbsRotation", angles);
-			
-			// Required for grappling hooks, otherwise players will grapple towards 0, 0, 0
-			DispatchKeyValueVector(glow, "origin", origin);
-			DispatchKeyValueVector(glow, "angles", angles);
-			
-			if (DispatchSpawn(glow))
+			DispatchKeyValue(glow, "GlowColor", CONTROL_POINT_GLOW_COLOR);
+			DispatchKeyValueInt(glow, "StartDisabled", !IsSeekingTime());
+
+			SetEntPropEnt(glow, Prop_Send, "m_hTarget", prop);
+			SetEdictFlags(glow, GetEdictFlags(glow) | FL_EDICT_ALWAYS);
+
+			SafeProxy_SetTransmit(prop, SafeProxyTransmit_Force);
+
+			for (int client = 1; client <= MaxClients; client++)
 			{
-				SetEntPropEnt(glow, Prop_Data, "m_hEffectEntity", prop);
-				SetEntProp(glow, Prop_Send, "m_bGlowEnabled", true);
-				
-				int effects = GetEntProp(glow, Prop_Send, "m_fEffects");
-				SetEntProp(glow, Prop_Send, "m_fEffects", effects | EF_BONEMERGE | EF_NOSHADOW | EF_NORECEIVESHADOW);
-				
-				SetVariantString("!activator");
-				AcceptEntityInput(glow, "SetParent", prop);
-				
-				PSM_SDKHook(glow, SDKHook_SetTransmit, GlowTauntProp_SetTransmit);
+				UpdateControlPointGlow(glow, client);
 			}
 		}
+	}
+}
+
+static bool IsControlPointGlow(int glow)
+{
+	int target = GetEntPropEnt(glow, Prop_Send, "m_hTarget");
+	if (target == -1)
+		return false;
+
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(target, Prop_Data, "m_ModelName", model, sizeof(model));
+	return StrEqual(model, CONTROL_POINT_MODEL);
+}
+
+static void UpdateControlPointGlow(int glow, int client)
+{
+	if (!IsClientInGame(client) || IsFakeClient(client))
+		return;
+
+	// Hide the outline from players who already received the bonus
+	if (PHPlayer(client).HasReceivedBonus)
+		SafeProxy_SetProp(glow, "m_bDisabled", true, client);
+	else
+		SafeProxy_UnsetProp(glow, "m_bDisabled", client);
+}
+
+void SDKHooks_UpdateControlPointGlows(int client)
+{
+	int glow = -1;
+	while ((glow = FindEntityByClassname(glow, "tf_glow")) != -1)
+	{
+		if (IsControlPointGlow(glow))
+			UpdateControlPointGlow(glow, client);
+	}
+}
+
+void SDKHooks_SetControlPointGlowsEnabled(bool enabled)
+{
+	int glow = -1;
+	while ((glow = FindEntityByClassname(glow, "tf_glow")) != -1)
+	{
+		if (IsControlPointGlow(glow))
+			AcceptEntityInput(glow, enabled ? "Enable" : "Disable");
 	}
 }
 
 void SDKHooks_RemoveControlPointGlows()
 {
 	int glow = -1;
-	while ((glow = FindEntityByClassname(glow, "tf_taunt_prop")) != -1)
+	while ((glow = FindEntityByClassname(glow, "tf_glow")) != -1)
 	{
-		char model[PLATFORM_MAX_PATH];
-		GetEntPropString(glow, Prop_Data, "m_ModelName", model, sizeof(model));
-
-		if (StrEqual(model, CONTROL_POINT_MODEL))
+		if (IsControlPointGlow(glow))
 			RemoveEntity(glow);
 	}
 }
@@ -166,18 +195,6 @@ static Action ControlPoint_StartTouch(int prop, int other)
 			PHPlayer(other).HasReceivedBonus = true;
 		}
 	}
-	
-	return Plugin_Continue;
-}
-
-static Action GlowTauntProp_SetTransmit(int entity, int client)
-{
-	if (!IsSeekingTime())
-		return Plugin_Handled;
-	
-	// Give the control point an outline if the bonus is available
-	if (PHPlayer(client).HasReceivedBonus)
-		return Plugin_Handled;
 	
 	return Plugin_Continue;
 }

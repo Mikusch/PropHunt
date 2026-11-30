@@ -172,6 +172,7 @@ static void OnGameEvent_teamplay_round_start(Event event, const char[] name, boo
 static void OnGameEvent_teamplay_round_win(Event event, const char[] name, bool dontBroadcast)
 {
 	KillControlPointBonusTimer();
+	SDKHooks_SetControlPointGlowsEnabled(false);
 	
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -339,6 +340,9 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 	// Setup control point bonus
 	g_ControlPointBonusTimer = PSM_CreateTimer(ph_bonus_refresh_interval.FloatValue, Timer_RefreshControlPointBonus, _, TIMER_REPEAT);
 	TriggerTimer(g_ControlPointBonusTimer);
+	
+	if (IsSeekingTime())
+		SDKHooks_SetControlPointGlowsEnabled(true);
 	
 	for (int client = 1; client <= MaxClients; client++)
 	{
