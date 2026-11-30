@@ -206,6 +206,18 @@ static void CTFProjectile_TouchPost(int projectile, int other)
 		SelfDamage_SettleProjectile(projectile);
 }
 
+bool FakeProp_ShouldCollide(int entity, int collisiongroup, int contentsmask, bool originalResult)
+{
+	if (collisiongroup == view_as<int>(COLLISION_GROUP_PLAYER_MOVEMENT) && tf_avoidteammates.BoolValue)
+	{
+		int teamContents = GetEntProp(entity, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Red) ? CONTENTS_TEAM1 : CONTENTS_TEAM2;
+		if (!(contentsmask & teamContents))
+			return false;
+	}
+
+	return originalResult;
+}
+
 Action FakeProp_SetTransmit(int entity, int client)
 {
 	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");

@@ -52,6 +52,7 @@ void ConVars_Init()
 
 	mp_bonusroundtime = FindConVar("mp_bonusroundtime");
 	tf_arena_round_time = FindConVar("tf_arena_round_time");
+	tf_avoidteammates = FindConVar("tf_avoidteammates");
 
 	PSM_AddConVarChangeHook(ph_prop_afterburn_immune, ConVarChanged_PropAfterburnImmune);
 	PSM_AddConVarChangeHook(ph_prop_proplock_enabled, ConVarChanged_PropPropLockEnabled);

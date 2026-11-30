@@ -70,6 +70,8 @@ methodmap CFakeProp
 
 			// base_boss is always sent to every client, which skips SetTransmit hooks
 			SetEdictFlags(entity, (GetEdictFlags(entity) & ~FL_EDICT_ALWAYS) | FL_EDICT_PVSCHECK);
+
+			PSM_SDKHook(entity, SDKHook_ShouldCollide, FakeProp_ShouldCollide);
 		}
 
 		return prop;

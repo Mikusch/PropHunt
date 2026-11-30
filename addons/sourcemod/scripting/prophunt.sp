@@ -75,6 +75,7 @@ ConVar ph_gravity_modifier;
 
 ConVar mp_bonusroundtime;
 ConVar tf_arena_round_time;
+ConVar tf_avoidteammates;
 
 #include "prophunt/shareddefs.sp"
 #include "prophunt/methodmaps.sp"
