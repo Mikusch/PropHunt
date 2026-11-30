@@ -652,7 +652,7 @@ bool SearchForStaticProps(int client, char[] message, int maxlength)
 	distance = Clamp(distance, 0.0, ph_prop_select_distance.FloatValue);
 	
 	// Iterate all static props in the world
-	int total = GetTotalNumberOfStaticProps();
+	int total = StaticProp_GetCount();
 	for (int i = 0; i < total; i++)
 	{
 		float aabbMins[3], aabbMaxs[3];

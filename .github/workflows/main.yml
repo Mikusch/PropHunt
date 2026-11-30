@@ -2,8 +2,8 @@ name: Compile and release
 
 on:
   push:
-    branches:
-      - master
+  pull_request:
+  workflow_dispatch:
 
 env:
   PLUGIN_NAME: prophunt
@@ -12,36 +12,44 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    outputs:
+      plugin-version: ${{ steps.setup_sp.outputs.plugin-version }}
+
     strategy:
+      fail-fast: false
       matrix:
-        sm-version: [ '1.12.x' ]
+        include:
+          - sm: '1.12'
+            sm-version: '1.12.x'
+          - sm: '1.13'
+            sm-version: '1.13.x'
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Prepare include directory
-        run: mkdir -p ${{ env.SCRIPTS_PATH }}/include
+        uses: actions/checkout@v7
 
       - name: Download include files
         run: |
+          set -euo pipefail
           includes=(
             "https://raw.githubusercontent.com/FlaminSarge/tf2attributes/master/scripting/include/tf2attributes.inc"
             "https://raw.githubusercontent.com/asherkin/TF2Items/master/pawn/tf2items.inc"
             "https://raw.githubusercontent.com/nosoop/SM-TFUtils/master/scripting/include/tf2utils.inc"
             "https://raw.githubusercontent.com/nosoop/SM-TFEconData/master/scripting/include/tf_econ_data.inc"
             "https://raw.githubusercontent.com/DoctorMcKay/sourcemod-plugins/master/scripting/include/morecolors.inc"
-            "https://raw.githubusercontent.com/sigsegv-mvm/StaticProps/master/scripting/include/StaticProps.inc"
+            "https://raw.githubusercontent.com/Mikusch/StaticProps/master/include/StaticProps.inc"
+            "https://raw.githubusercontent.com/Mikusch/PluginStateManager/master/addons/sourcemod/scripting/include/pluginstatemanager.inc"
           )
 
           mkdir -p "${{ env.SCRIPTS_PATH }}/include"
 
           for url in "${includes[@]}"; do
             echo "Downloading $url"
-            curl -sSL -O --output-dir "${{ env.SCRIPTS_PATH }}/include" "$url"
+            curl --fail -sSL -O --output-dir "${{ env.SCRIPTS_PATH }}/include" "$url"
           done
 
-      - name: Setup SourcePawn Compiler ${{ matrix.sm-version }}
+      - name: Setup SourcePawn compiler
         id: setup_sp
         uses: rumblefrog/setup-sp@master
         with:
@@ -51,38 +59,58 @@ jobs:
 
       - name: Compile plugin
         run: |
-          mkdir -p ../plugins
-          spcomp -v2 -E -i "include" -o "../plugins/${{ env.PLUGIN_NAME }}.smx" "${{ env.PLUGIN_NAME }}.sp"
-          echo "=== OUT FILES ==="
-          ls ../plugins
-          echo "=== VERSION ==="
-          echo ${{ steps.setup_sp.outputs.plugin-version }}
-        working-directory: ${{ env.SCRIPTS_PATH }}
+          set -euo pipefail
+          mkdir -p addons/sourcemod/plugins
+          spcomp -v2 -E -i "${{ env.SCRIPTS_PATH }}/include" -o "addons/sourcemod/plugins/${{ env.PLUGIN_NAME }}.smx" "${{ env.SCRIPTS_PATH }}/${{ env.PLUGIN_NAME }}.sp"
 
-      - name: Install zip utility
-        uses: montudor/action-zip@v1
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PLUGIN_NAME }}-sm${{ matrix.sm }}
+          path: addons/sourcemod/plugins/${{ env.PLUGIN_NAME }}.smx
+          if-no-files-found: error
 
-      - name: Zip output
+      - name: Stage package
         run: |
-          zip -qq -r ${{ github.event.repository.name }}.zip addons/sourcemod
+          set -euo pipefail
+          mkdir -p package
+          cp -r addons sound package/
 
-      - name: List build outputs
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-sm${{ matrix.sm }}
+          path: package
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref_name == 'master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: package-sm*
+          path: dist
+
+      - name: Zip packages
         run: |
-          echo "::group::Directory contents"
-          ls -R
-          echo "::endgroup::"
-          echo "::group::Zip contents"
-          unzip -l ${{ github.event.repository.name }}.zip
-          echo "::endgroup::"
+          set -euo pipefail
+          for dir in dist/package-sm*; do
+            sm="${dir##*-sm}"
+            (cd "$dir" && zip -qq -r "$GITHUB_WORKSPACE/${{ github.event.repository.name }}-sm${sm}.zip" addons sound)
+          done
 
-      - name: Create GitHub Release
+      - name: Create GitHub release
         uses: ncipollo/release-action@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ steps.setup_sp.outputs.plugin-version }}
-          artifacts: ./${{ github.event.repository.name }}.zip
+          tag: ${{ needs.build.outputs.plugin-version }}
+          artifacts: ${{ github.event.repository.name }}-sm*.zip
           draft: true
           allowUpdates: true
           updateOnlyUnreleased: true
