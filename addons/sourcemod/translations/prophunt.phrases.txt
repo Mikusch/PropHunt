@@ -156,8 +156,8 @@
 	
 	"PH_Command_SetModel_Success"
 	{
-		"#format"	"{1:t},{2:s}"
-		"en"		"Set custom model of {lightblue}{2}{default}: {lightgreen}{1}{default}"
+		"#format"	"{1:s},{2:t}"
+		"en"		"Set custom model {lightgreen}{1}{default} on {lightblue}{2}{default}."
 	}
 
 	"PH_Command_TogglePropLock_Success"

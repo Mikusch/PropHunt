@@ -37,7 +37,7 @@
 		"es"		"BloqueoProp™ No Disponible"
 	}
 	
-	"PH_PropSelect_Success"
+	"PH_Disguise_Changed"
 	{
 		"#format"	"{1:s}"
 		"es"		"Ahora estas disfrazado como: {lightgreen}{1}"
