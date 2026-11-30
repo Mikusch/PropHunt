@@ -139,6 +139,13 @@
 				"linux64"	"136"
 				"windows64"	"135"
 			}
+			"CBaseEntity::WorldSpaceCenter"
+			{
+				"linux"		"157"
+				"windows"	"156"
+				"linux64"	"157"
+				"windows64"	"156"
+			}
 			"CTFWeaponBaseGrenadeProj::Explode"
 			{
 				"linux"		"237"

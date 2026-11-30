@@ -165,7 +165,7 @@ static MRESReturn CTFProjectile_GrapplingHook_HookTarget_Pre(int projectile, DHo
 		if (!params.IsNull(1))
 		{
 			int other = params.Get(1);
-			if ((IsEntityClient(other) && TF2_GetClientTeam(other) == TFTeam_Props) || IsFakeProp(other))
+			if ((IsEntityClient(other) && TF2_GetClientTeam(other) == TFTeam_Props) || IsFakeProp(other) || IsDecoy(other))
 				return MRES_Supercede;
 		}
 	}

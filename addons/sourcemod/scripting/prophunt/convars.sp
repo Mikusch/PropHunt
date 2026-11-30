@@ -29,6 +29,9 @@ void ConVars_Init()
 	ph_prop_max_health = CreateConVar("ph_prop_max_health", "300", "Maximum health of props, regardless of prop size. Set to 0 to unrestrict health.");
 	ph_prop_afterburn_immune = CreateConVar("ph_prop_afterburn_immune", "1", "When set, props do not take afterburn damage.");
 	ph_prop_proplock_enabled = CreateConVar("ph_prop_proplock_enabled", "1", "When set, props are allowed to freeze in place.");
+	ph_prop_decoy_max = CreateConVar("ph_prop_decoy_max", "2", "Maximum number of decoys each prop can have at once. Set to 0 to disable decoys.", _, true, 0.0);
+	ph_prop_decoy_cooldown = CreateConVar("ph_prop_decoy_cooldown", "15.0", "Time between placing decoys, in seconds.", _, true, 0.0);
+	ph_prop_decoy_stun_duration = CreateConVar("ph_prop_decoy_stun_duration", "5.0", "Duration of the stun on the Hunter who destroys a decoy, in seconds. Set to 0 to disable the stun.", _, true, 0.0);
 	ph_hunter_damage_modifier_gun = CreateConVar("ph_hunter_damage_modifier_gun", "0.33", "Modifier of self-damage taken from bullets.");
 	ph_hunter_damage_modifier_melee = CreateConVar("ph_hunter_damage_modifier_melee", "0.15", "Modifier of self-damage taken from melees.");
 	ph_hunter_damage_modifier_flamethrower = CreateConVar("ph_hunter_damage_modifier_flamethrower", "0.2", "Modifier of self-damage taken from Flame Throwers.");

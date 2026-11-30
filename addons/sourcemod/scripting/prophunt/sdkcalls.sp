@@ -24,6 +24,7 @@ static Handle g_AI_CriteriaSet_RemoveCriteria;
 static Handle g_CTeamplayRules_SetSwitchTeams;
 static Handle g_CBaseEntity_GetMaxHealth;
 static Handle g_CBaseEntity_GetDamage;
+static Handle g_CBaseEntity_WorldSpaceCenter;
 static Handle g_CTFWeaponBaseGun_GetProjectileDamage;
 
 void SDKCalls_Init(GameData gamedata)
@@ -34,6 +35,7 @@ void SDKCalls_Init(GameData gamedata)
 	g_CTeamplayRules_SetSwitchTeams = PrepSDKCall_CTeamplayRules_SetSwitchTeams(gamedata);
 	g_CBaseEntity_GetMaxHealth = PrepSDKCall_CBaseEntity_GetMaxHealth(gamedata);
 	g_CBaseEntity_GetDamage = PrepSDKCall_CBaseEntity_GetDamage(gamedata);
+	g_CBaseEntity_WorldSpaceCenter = PrepSDKCall_CBaseEntity_WorldSpaceCenter(gamedata);
 	g_CTFWeaponBaseGun_GetProjectileDamage = PrepSDKCall_CTFWeaponBaseGun_GetProjectileDamage(gamedata);
 }
 
@@ -113,6 +115,19 @@ static Handle PrepSDKCall_CBaseEntity_GetDamage(GameData gamedata)
 	Handle call = EndPrepSDKCall();
 	if (!call)
 		LogError("Failed to create SDKCall: CBaseEntity::GetDamage");
+
+	return call;
+}
+
+static Handle PrepSDKCall_CBaseEntity_WorldSpaceCenter(GameData gamedata)
+{
+	StartPrepSDKCall(SDKCall_Entity);
+	PrepSDKCall_SetFromConf(gamedata, SDKConf_Virtual, "CBaseEntity::WorldSpaceCenter");
+	PrepSDKCall_SetReturnInfo(SDKType_Vector, SDKPass_ByRef);
+	
+	Handle call = EndPrepSDKCall();
+	if (!call)
+		LogError("Failed to create SDKCall: CBaseEntity::WorldSpaceCenter");
 	
 	return call;
 }
@@ -160,6 +175,14 @@ int SDKCall_CBaseEntity_GetMaxHealth(int entity)
 float SDKCall_CBaseEntity_GetDamage(int entity)
 {
 	return g_CBaseEntity_GetDamage ? SDKCall(g_CBaseEntity_GetDamage, entity) : 0.0;
+}
+
+void SDKCall_CBaseEntity_WorldSpaceCenter(int entity, float center[3])
+{
+	if (g_CBaseEntity_WorldSpaceCenter)
+		SDKCall(g_CBaseEntity_WorldSpaceCenter, entity, center);
+	else
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", center);
 }
 
 float SDKCall_CTFWeaponBaseGun_GetProjectileDamage(int weapon)

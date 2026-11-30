@@ -26,6 +26,7 @@ static bool g_aPlayerStatsInForcedTauntCam[MAXPLAYERS + 1];
 static bool g_aPlayerStatsHasReceivedBonus[MAXPLAYERS + 1];
 static bool g_aPlayerStatsIsLastProp[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextTauntTime[MAXPLAYERS + 1];
+static float g_aPlayerStatsNextDecoyTime[MAXPLAYERS + 1];
 
 methodmap PHPlayer
 {
@@ -138,6 +139,18 @@ methodmap PHPlayer
 		}
 	}
 	
+	property float NextDecoyTime
+	{
+		public get()
+		{
+			return g_aPlayerStatsNextDecoyTime[this.entindex];
+		}
+		public set(float time)
+		{
+			g_aPlayerStatsNextDecoyTime[this.entindex] = time;
+		}
+	}
+
 	public int GetEffectiveSkin()
 	{
 		return GetEntProp(this.entindex, Prop_Send, "m_bForcedSkin") ? GetEntProp(this.entindex, Prop_Send, "m_nForcedSkin") : GetEntProp(this.entindex, Prop_Send, "m_nSkin");
@@ -172,6 +185,10 @@ methodmap PHPlayer
 
 			this.PropLockEnabled = true;
 			g_FakeProp[client] = EntIndexToEntRef(prop.index);
+
+			PSM_SDKHook(prop.index, SDKHook_OnTakeDamage, FakeProp_OnTakeDamage);
+			PSM_SDKHook(prop.index, SDKHook_TraceAttack, FakeProp_TraceAttack);
+			PSM_SDKHook(prop.index, SDKHook_SetTransmit, FakeProp_SetTransmit);
 
 			SetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", ZERO_VECTOR);
 			SetEntityMoveType(client, MOVETYPE_NONE);
@@ -274,6 +291,79 @@ methodmap PHPlayer
 			prop.Destroy();
 	}
 
+	public int GetDecoyCount()
+	{
+		int count;
+		for (int i = 0; i < g_Decoys.Length; i++)
+		{
+			int decoy = EntRefToEntIndex(g_Decoys.Get(i));
+			if (decoy != -1 && GetEntPropEnt(decoy, Prop_Send, "m_hOwnerEntity") == this.entindex)
+				count++;
+		}
+
+		return count;
+	}
+
+	public void DestroyDecoys()
+	{
+		for (int i = g_Decoys.Length - 1; i >= 0; i--)
+		{
+			int decoy = EntRefToEntIndex(g_Decoys.Get(i));
+			if (decoy == -1 || GetEntPropEnt(decoy, Prop_Send, "m_hOwnerEntity") != this.entindex)
+				continue;
+
+			g_Decoys.Erase(i);
+			CFakeProp(decoy).Destroy();
+		}
+	}
+
+	public void PlaceDecoy()
+	{
+		int client = this.entindex;
+
+		float cooldown = this.NextDecoyTime - GetGameTime();
+		if (cooldown > 0.0)
+		{
+			PrintHintText(client, "%t", "PH_Decoy_Cooldown", RoundToCeil(cooldown));
+			return;
+		}
+
+		int max = ph_prop_decoy_max.IntValue;
+		if (max <= 0 || GameRules_GetRoundState() != RoundState_Stalemate || this.PropLockEnabled)
+		{
+			PrintHintText(client, "%t", "PH_Decoy_Unavailable");
+			return;
+		}
+
+		if (this.GetDecoyCount() >= max)
+		{
+			PrintHintText(client, "%t", "PH_Decoy_LimitReached");
+			return;
+		}
+
+		CFakeProp decoy = CFakeProp.CreateFromPlayer(this);
+		if (!decoy.IsValid())
+		{
+			PrintHintText(client, "%t", "PH_Decoy_Unavailable");
+			return;
+		}
+
+		if (decoy.IsObstructed())
+		{
+			decoy.Destroy();
+			PrintHintText(client, "%t", "PH_Decoy_Unavailable");
+			return;
+		}
+
+		g_Decoys.Push(EntIndexToEntRef(decoy.index));
+		this.NextDecoyTime = GetGameTime() + ph_prop_decoy_cooldown.FloatValue;
+
+		PSM_SDKHook(decoy.index, SDKHook_OnTakeDamage, Decoy_OnTakeDamage);
+		PSM_SDKHook(decoy.index, SDKHook_TraceAttack, FakeProp_TraceAttack);
+
+		EmitSoundToAll(DECOY_PLACE_SOUND, decoy.index);
+	}
+
 	public void Reset()
 	{
 		this.PropType = Prop_None;
@@ -283,6 +373,8 @@ methodmap PHPlayer
 		this.HasReceivedBonus = false;
 		this.IsLastProp = false;
 		this.NextTauntTime = -1.0;
+		this.NextDecoyTime = -1.0;
 		this.TogglePropLock(false, false);
+		this.DestroyDecoys();
 	}
 };

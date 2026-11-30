@@ -192,7 +192,7 @@ static Action CTFProjectile_Touch(int projectile, int other)
 	SelfDamage_StartProjectileContact(projectile);
 
 	// Touching a fake prop is a hit, since balls, jars and cleavers only affect players
-	if (IsFakeProp(other))
+	if (IsFakeProp(other) || IsDecoy(other))
 		SelfDamage_MarkProjectileHit(projectile);
 
 	return Plugin_Continue;
@@ -248,4 +248,60 @@ Action FakeProp_TraceAttack(int victim, int &attacker, int &inflictor, float &da
 {
 	SelfDamage_OnTraceAttack(victim, attacker);
 	return Plugin_Continue;
+}
+
+Action Decoy_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	// base_boss must not run its own damage logic
+	if (!IsDecoy(victim) || !IsEntityClient(attacker) || TF2_GetClientTeam(attacker) != TFTeam_Hunters || GameRules_GetProp("m_bTruceActive"))
+		return Plugin_Handled;
+
+	SelfDamage_OnPropDamaged(attacker, inflictor, weapon);
+
+	int amount = RoundToFloor(damage);
+	if (amount <= 0)
+		return Plugin_Handled;
+
+	int health = GetEntProp(victim, Prop_Data, "m_iHealth") - amount;
+	SetEntProp(victim, Prop_Data, "m_iHealth", health);
+
+	// Show damage numbers and hit sounds like on a real prop
+	Event event = CreateEvent("npc_hurt");
+	if (event)
+	{
+		event.SetInt("entindex", victim);
+		event.SetInt("health", Max(health, 0));
+		event.SetInt("damageamount", amount);
+		event.SetBool("crit", (damagetype & DMG_CRIT) != 0);
+		event.SetInt("attacker_player", GetClientUserId(attacker));
+		event.Fire();
+	}
+
+	if (health <= 0)
+		BreakDecoy(victim, attacker);
+
+	return Plugin_Handled;
+}
+
+static void BreakDecoy(int decoy, int attacker)
+{
+	// Remove it right away, more damage can arrive in the same frame
+	int index = g_Decoys.FindValue(EntIndexToEntRef(decoy));
+	if (index != -1)
+		g_Decoys.Erase(index);
+
+	int owner = GetEntPropEnt(decoy, Prop_Send, "m_hOwnerEntity");
+	if (IsEntityClient(owner) && IsClientInGame(owner))
+		PrintHintText(owner, "%t", "PH_Decoy_Destroyed");
+
+	float center[3];
+	SDKCall_CBaseEntity_WorldSpaceCenter(decoy, center);
+
+	EmitGameSoundToAll(DECOY_BREAK_SOUND, SOUND_FROM_WORLD, .origin = center);
+	TE_TFParticleEffect(DECOY_BREAK_PARTICLE, center);
+
+	if (ph_prop_decoy_stun_duration.FloatValue > 0.0)
+		TF2_StunPlayer(attacker, ph_prop_decoy_stun_duration.FloatValue, 1.0, TF_STUNFLAGS_LOSERSTATE);
+
+	CFakeProp(decoy).Destroy();
 }

@@ -50,12 +50,58 @@ bool IsFakeProp(int entity)
 	return IsEntityClient(owner) && g_FakeProp[owner] == EntIndexToEntRef(entity);
 }
 
+bool IsDecoy(int entity)
+{
+	if (entity <= MaxClients || !IsValidEntity(entity))
+		return false;
+
+	return g_Decoys.FindValue(EntIndexToEntRef(entity)) != -1;
+}
+
+void DestroyAllDecoys()
+{
+	while (g_Decoys.Length > 0)
+	{
+		int decoy = EntRefToEntIndex(g_Decoys.Get(0));
+		g_Decoys.Erase(0);
+
+		if (decoy != -1)
+			CFakeProp(decoy).Destroy();
+	}
+}
+
 bool IsProp(int entity)
 {
 	if (IsEntityClient(entity))
 		return IsClientInGame(entity) && IsPlayerAlive(entity) && TF2_GetClientTeam(entity) == TFTeam_Props;
 
-	return IsFakeProp(entity);
+	return IsFakeProp(entity) || IsDecoy(entity);
+}
+
+void PrecacheParticleSystem(const char[] name)
+{
+	int table = FindStringTable("ParticleEffectNames");
+	if (FindStringIndex(table, name) != INVALID_STRING_INDEX)
+		return;
+
+	bool save = LockStringTables(false);
+	AddToStringTable(table, name);
+	LockStringTables(save);
+}
+
+void TE_TFParticleEffect(const char[] name, const float origin[3])
+{
+	int index = FindStringIndex(FindStringTable("ParticleEffectNames"), name);
+	if (index == INVALID_STRING_INDEX)
+		return;
+
+	TE_Start("TFParticleEffect");
+	TE_WriteFloat("m_vecOrigin[0]", origin[0]);
+	TE_WriteFloat("m_vecOrigin[1]", origin[1]);
+	TE_WriteFloat("m_vecOrigin[2]", origin[2]);
+	TE_WriteNum("m_iParticleSystemIndex", index);
+	TE_WriteNum("entindex", -1);	// Otherwise the effect follows the world
+	TE_SendToAll();
 }
 
 bool IntersectionLineAABBFast(const float mins[3], const float maxs[3], const float start[3], const float dir[3], float far)

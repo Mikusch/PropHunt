@@ -35,6 +35,10 @@
 #define LOCK_SOUND		"buttons/button3.wav"
 #define UNLOCK_SOUND	"buttons/button24.wav"
 
+#define DECOY_PLACE_SOUND		"ui/item_mtp_drop.wav"
+#define DECOY_BREAK_SOUND		"Game.HappyBirthdayNoiseMaker"
+#define DECOY_BREAK_PARTICLE	"bday_confetti"
+
 #define CONTROL_POINT_MODEL	"models/props_gameplay/cap_point_base.mdl"
 
 const TFTeam TFTeam_Props = TFTeam_Red;

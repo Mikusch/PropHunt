@@ -39,7 +39,8 @@ bool g_InSetup;
 bool g_IsLastPropStanding;
 bool g_DisallowPropLocking;
 bool g_InHealthKitTouch;
-int g_FakeProp[MAXPLAYERS + 1];	// Entity reference of each locked player's fake prop, or 0 if none
+int g_FakeProp[MAXPLAYERS + 1];
+ArrayList g_Decoys;
 Handle g_AntiCheatTimer;
 Handle g_ChatTipTimer;
 Handle g_ControlPointBonusTimer;
@@ -51,6 +52,9 @@ ConVar ph_prop_select_distance;
 ConVar ph_prop_max_health;
 ConVar ph_prop_afterburn_immune;
 ConVar ph_prop_proplock_enabled;
+ConVar ph_prop_decoy_max;
+ConVar ph_prop_decoy_cooldown;
+ConVar ph_prop_decoy_stun_duration;
 ConVar ph_hunter_damage_modifier_gun;
 ConVar ph_hunter_damage_modifier_melee;
 ConVar ph_hunter_damage_modifier_flamethrower;
@@ -122,6 +126,7 @@ public void OnPluginStart()
 	LoadTranslations("prophunt.phrases");
 	
 	g_PropConfigs = new ArrayList(sizeof(PropConfig));
+	g_Decoys = new ArrayList();
 	
 	// Read global prop config
 	ReadPropConfig();
@@ -204,6 +209,10 @@ public void OnEntityDestroyed(int entity)
 			PHPlayer(client).TogglePropLock(false);
 		}
 	}
+
+	int index = g_Decoys.FindValue(ref);
+	if (index != -1)
+		g_Decoys.Erase(index);
 }
 
 public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname, bool &result)
@@ -244,6 +253,7 @@ public void OnClientDisconnect(int client)
 	
 	CheckLastPropStanding(client);
 	PHPlayer(client).TogglePropLock(false, false);
+	PHPlayer(client).DestroyDecoys();
 	SelfDamage_OnClientDisconnect(client);
 }
 
@@ -259,9 +269,6 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		PHPlayer(client).TogglePropLock(false);
 	
 	int buttonsChanged = GetEntProp(client, Prop_Data, "m_afButtonPressed") | GetEntProp(client, Prop_Data, "m_afButtonReleased");
-	
-	if (buttons & IN_ATTACK3 && buttonsChanged & IN_ATTACK3)
-		PHPlayer(client).Taunt();
 	
 	TFTeam team = TF2_GetClientTeam(client);
 	
@@ -310,6 +317,10 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 			PrintHintText(client, "%t", "PH_PropLock_Unavailable");
 		}
 	}
+	
+	// IN_ATTACK3 places a decoy
+	if (buttons & IN_ATTACK3 && buttonsChanged & IN_ATTACK3)
+		PHPlayer(client).PlaceDecoy();
 	
 	// IN_RELOAD switches betweeen first-person and third-person view
 	if (buttons & IN_RELOAD && buttonsChanged & IN_RELOAD)
@@ -408,6 +419,9 @@ void Precache()
 	PrecacheSound("#" ... SOUND_LAST_PROP);
 	PrecacheSound(LOCK_SOUND);
 	PrecacheSound(UNLOCK_SOUND);
+	PrecacheSound(DECOY_PLACE_SOUND);
+	PrecacheScriptSound(DECOY_BREAK_SOUND);
+	PrecacheParticleSystem(DECOY_BREAK_PARTICLE);
 }
 
 void OnPluginStateChanged(bool enabled)
@@ -452,6 +466,8 @@ void OnPluginStateChanged(bool enabled)
 			ClearCustomModel(client);
 			SetEntityGravity(client, 1.0);
 		}
+
+		DestroyAllDecoys();
 
 		delete g_AntiCheatTimer;
 		delete g_ChatTipTimer;

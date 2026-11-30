@@ -62,15 +62,41 @@
 	{
 		"en"		"As a {red}Prop{default}, you have the ability to breathe underwater."
 	}
-	
+
+	"PH_Tip_07"
+	{
+		"en"		"As a {red}Prop{default}, press your special attack key to place a decoy of yourself. Hunters who destroy it get stunned!"
+	}
+
 	"PH_PropLock_Enabled"
 	{
 		"en"		"PropLock™ Engaged"
 	}
-	
+
 	"PH_PropLock_Unavailable"
 	{
 		"en"		"PropLock™ Unavailable"
+	}
+
+	"PH_Decoy_Unavailable"
+	{
+		"en"		"Decoy Unavailable"
+	}
+
+	"PH_Decoy_Cooldown"
+	{
+		"#format"	"{1:d}"
+		"en"		"Decoy available in {1} seconds"
+	}
+
+	"PH_Decoy_LimitReached"
+	{
+		"en"		"Decoy Limit Reached"
+	}
+
+	"PH_Decoy_Destroyed"
+	{
+		"en"		"Your decoy was destroyed!"
 	}
 	
 	"PH_Disguise_Changed"
@@ -124,7 +150,7 @@
 	
 	"PH_PropControls"
 	{
-		"en"		"%%+attack%% SELECT PROP %%+attack2%% LOCK PROP %%+attack3%% TAUNT %%+reload%% TOGGLE THIRDPERSON"
+		"en"		"%%+attack%% SELECT PROP %%+attack2%% LOCK PROP %%+attack3%% PLACE DECOY %%+taunt%% TAUNT %%+reload%% TOGGLE THIRDPERSON"
 	}
 	
 	"PH_Bonus_Refreshed"
