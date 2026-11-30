@@ -292,7 +292,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 			if (CanPlayerChangeProp(client))
 			{
 				char message[256];
-				if (!SearchForProps(client, message, sizeof(message)))
+				if (!SearchForProps(client, message, sizeof(message)) && message[0] != EOS)
 					CPrintToChat(client, message);
 			}
 			else
@@ -536,24 +536,78 @@ void ReadMapConfig()
 
 bool SearchForProps(int client, char[] message, int maxlength)
 {
-	return SearchForEntityProps(client, message, maxlength) || SearchForStaticProps(client, message, maxlength);
+	float eyePosition[3], eyeAngles[3], endPosition[3];
+	GetClientEyePosition(client, eyePosition);
+	GetClientEyeAngles(client, eyeAngles);
+	GetAngleVectors(eyeAngles, endPosition, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(endPosition, ph_prop_select_distance.FloatValue);
+	AddVectors(eyePosition, endPosition, endPosition);
+	
+	ArrayList candidates = new ArrayList(sizeof(PropCandidate));
+	
+	// Static props skip trace filters, so only the world and solid static props block the view
+	TR_TraceRayFilter(eyePosition, endPosition, MASK_SOLID, RayType_EndPoint, TraceEntityFilter_IgnoreEntities);
+	TR_GetEndPosition(endPosition);
+	
+	// A static prop hit reports the world, with the prop index + 1 as the hitbox
+	if (TR_GetEntityIndex() == 0 && TR_GetHitBoxIndex() > 0)
+		AddPropCandidate(candidates, Prop_Static, TR_GetHitBoxIndex() - 1, 1.0, false);
+	
+	TR_EnumerateEntities(eyePosition, endPosition, PARTITION_SOLID_EDICTS, RayType_EndPoint, TraceEntityEnumerator_AddPropCandidates, candidates);
+	
+	// Traces ignore non-solid static props, so test their bounds instead
+	float mins[3], maxs[3];
+	for (int i = 0; i < 3; i++)
+	{
+		mins[i] = eyePosition[i] < endPosition[i] ? eyePosition[i] : endPosition[i];
+		maxs[i] = eyePosition[i] > endPosition[i] ? eyePosition[i] : endPosition[i];
+	}
+	
+	int props[64];
+	int count = StaticProp_FindInBox(props, sizeof(props), mins, maxs);
+	for (int i = 0; i < count; i++)
+	{
+		SolidType_t solid;
+		float fraction;
+		if (StaticProp_GetSolidType(props[i], solid) && solid == SOLID_NONE && IntersectRayWithStaticProp(props[i], eyePosition, endPosition, fraction))
+			AddPropCandidate(candidates, Prop_Static, props[i], fraction, fraction == 0.0);
+	}
+	
+	candidates.SortCustom(SortFuncADTArray_PropCandidates);
+	
+	bool found;
+	for (int i = 0; i < candidates.Length && !found; i++)
+	{
+		PropCandidate candidate;
+		candidates.GetArray(i, candidate);
+		
+		char error[256];
+		if (candidate.type == Prop_Static)
+			found = SelectStaticProp(client, candidate.index, error, sizeof(error));
+		else
+			found = SelectEntityProp(client, candidate.index, error, sizeof(error));
+		
+		// Props around the player would hide why the prop they are looking at can't be used
+		if (!found && message[0] == EOS && !candidate.containsEye)
+			strcopy(message, maxlength, error);
+	}
+	
+	delete candidates;
+	return found;
 }
 
-bool SearchForEntityProps(int client, char[] message, int maxlength)
+void AddPropCandidate(ArrayList candidates, PHPropType type, int index, float fraction, bool containsEye)
 {
-	// For entities, we can go with whatever is under the player's crosshair
-	int entity = GetClientAimTarget(client, false);
-	if (entity == -1)
-		return false;
-	
-	float playerOrigin[3], entityOrigin[3];
-	GetClientAbsOrigin(client, playerOrigin);
-	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", entityOrigin);
-	
-	// Check whether the player is close enough
-	if (GetVectorDistance(playerOrigin, entityOrigin) > ph_prop_select_distance.FloatValue)
-		return false;
-	
+	PropCandidate candidate;
+	candidate.type = type;
+	candidate.index = index;
+	candidate.fraction = fraction;
+	candidate.containsEye = containsEye;
+	candidates.PushArray(candidate);
+}
+
+bool SelectEntityProp(int client, int entity, char[] message, int maxlength)
+{
 	if (!HasEntProp(entity, Prop_Data, "m_ModelName"))
 		return false;
 	
@@ -580,57 +634,26 @@ bool SearchForEntityProps(int client, char[] message, int maxlength)
 	return true;
 }
 
-bool SearchForStaticProps(int client, char[] message, int maxlength)
+bool SelectStaticProp(int client, int index, char[] message, int maxlength)
 {
-	float eyePosition[3], eyeAngles[3], eyeAngleFwd[3];
-	GetClientEyePosition(client, eyePosition);
-	GetClientEyeAngles(client, eyeAngles);
-	GetAngleVectors(eyeAngles, eyeAngleFwd, NULL_VECTOR, NULL_VECTOR);
+	char name[PLATFORM_MAX_PATH];
+	if (!StaticProp_GetModelName(index, name, sizeof(name)))
+		return false;
 	
-	// Get the position of the closest wall to us
-	float endPosition[3];
-	TR_TraceRayFilter(eyePosition, eyeAngles, MASK_SOLID, RayType_Infinite, TraceEntityFilter_IgnoreEntity, client);
-	TR_GetEndPosition(endPosition);
+	if (!DoModelNameChecks(client, name, message, maxlength))
+		return false;
 	
-	float distance = GetVectorDistance(eyePosition, endPosition);
-	distance = Clamp(distance, 0.0, ph_prop_select_distance.FloatValue);
+	float obbMins[3], obbMaxs[3];
+	if (!StaticProp_GetOBBBounds(index, obbMins, obbMaxs))
+		return false;
 	
-	// Iterate all static props in the world
-	int total = StaticProp_GetCount();
-	for (int i = 0; i < total; i++)
-	{
-		float aabbMins[3], aabbMaxs[3];
-		if (!StaticProp_GetWorldSpaceBounds(i, aabbMins, aabbMaxs))
-			continue;
-		
-		// The engine completely ignores any non-solid props regardless of trace settings, so we only
-		// use the engine trace to get the distance to the next wall and solve the intersection ourselves.
-		if (!IntersectionLineAABBFast(aabbMins, aabbMaxs, eyePosition, eyeAngleFwd, distance))
-			continue;
-		
-		char name[PLATFORM_MAX_PATH];
-		if (!StaticProp_GetModelName(i, name, sizeof(name)))
-			continue;
-		
-		if (!DoModelNameChecks(client, name, message, maxlength))
-			continue;
-		
-		float obbMins[3], obbMaxs[3];
-		if (!StaticProp_GetOBBBounds(i, obbMins, obbMaxs))
-			continue;
-		
-		if (!DoModelSizeChecks(client, name, obbMins, obbMaxs, message, maxlength))
-			continue;
-		
-		// Set the player's prop
-		SetCustomModel(client, name, Prop_Static, i);
-		
-		// Exit out after we find a valid prop
-		return true;
-	}
+	if (!DoModelSizeChecks(client, name, obbMins, obbMaxs, message, maxlength))
+		return false;
 	
-	// We have not found a prop at this point
-	return false;
+	// Set the player's prop
+	SetCustomModel(client, name, Prop_Static, index);
+	
+	return true;
 }
 
 bool DoModelNameChecks(int client, const char[] model, char[] message, int maxlength)
@@ -928,14 +951,40 @@ static bool TraceEntityEnumerator_EnumerateTriggers(int entity, int client)
 	return true;
 }
 
-static bool TraceEntityFilter_IgnoreEntity(int entity, int mask, any data)
+static bool TraceEntityEnumerator_AddPropCandidates(int entity, ArrayList candidates)
 {
-	return entity != data;
+	// Static props are passed as their prop index, the clip only hits an entity with that index if it is on the ray
+	if (entity > 0 && IsValidEntity(entity))
+	{
+		Handle trace = TR_ClipCurrentRayToEntityEx(MASK_SOLID, entity);
+		if (TR_DidHit(trace))
+			AddPropCandidate(candidates, Prop_Entity, entity, TR_GetFraction(trace), TR_StartSolid(trace));
+		delete trace;
+	}
+	
+	return true;
+}
+
+static bool TraceEntityFilter_IgnoreEntities(int entity, int mask)
+{
+	return false;
 }
 
 static bool TraceEntityFilter_IgnorePlayerAndFakeProp(int entity, int mask, int client)
 {
 	return entity != client && (g_FakeProp[client] == 0 || EntRefToEntIndex(g_FakeProp[client]) != entity);
+}
+
+static int SortFuncADTArray_PropCandidates(int index1, int index2, Handle array, Handle hndl)
+{
+	PropCandidate candidate1, candidate2;
+	view_as<ArrayList>(array).GetArray(index1, candidate1);
+	view_as<ArrayList>(array).GetArray(index2, candidate2);
+	
+	if (candidate1.containsEye != candidate2.containsEye)
+		return candidate1.containsEye ? 1 : -1;
+	
+	return FloatCompare(candidate1.fraction, candidate2.fraction);
 }
 
 static void Timer_CheckStaticPropInfo(Handle timer)

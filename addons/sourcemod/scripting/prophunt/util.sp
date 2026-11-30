@@ -18,8 +18,6 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define FLOAT_EPSILON	0.0001
-
 any Min(any a, any b)
 {
 	return (a <= b) ? a : b;
@@ -28,11 +26,6 @@ any Min(any a, any b)
 any Max(any a, any b)
 {
 	return (a >= b) ? a : b;
-}
-
-any Clamp(any val, any min, any max)
-{
-	return Min(Max(val, min), max);
 }
 
 bool FClassnameIs(int entity, const char[] classname)
@@ -104,80 +97,45 @@ void TE_TFParticleEffect(const char[] name, const float origin[3])
 	TE_SendToAll();
 }
 
-bool IntersectionLineAABBFast(const float mins[3], const float maxs[3], const float start[3], const float dir[3], float far)
+bool IntersectRayWithStaticProp(int index, const float start[3], const float end[3], float &fraction)
 {
-	// Test each cardinal plane (X, Y and Z) in turn
-	float near = 0.0;
-	
-	if (!CloseEnough(dir[0], 0.0, FLOAT_EPSILON))
-	{
-		float recipDir = 1.0 / dir[0];
-		float t1 = (mins[0] - start[0]) * recipDir;
-		float t2 = (maxs[0] - start[0]) * recipDir;
-		
-		// near tracks distance to intersect (enter) the AABB
-		// far tracks the distance to exit the AABB
-		if (t1 < t2)
-			near = Max(t1, near), far = Min(t2, far);
-		else // Swap t1 and t2
-			near = Max(t2, near), far = Min(t1, far);
-		
-		if (near > far)
-			return false;
-	}
-	else if (start[0] < mins[0] || start[0] > maxs[0])
-	{
-		// The ray can't possibly enter the box, abort
+	float origin[3], angles[3], mins[3], maxs[3];
+	if (!StaticProp_GetOrigin(index, origin) || !StaticProp_GetAngles(index, angles) || !StaticProp_GetOBBBounds(index, mins, maxs))
 		return false;
+	
+	// The bounds are in local space, where the y-axis points left
+	float axes[3][3], offset[3], delta[3];
+	GetAngleVectors(angles, axes[0], axes[1], axes[2]);
+	NegateVector(axes[1]);
+	SubtractVectors(start, origin, offset);
+	SubtractVectors(end, start, delta);
+	
+	float enter = 0.0, leave = 1.0;
+	for (int i = 0; i < 3; i++)
+	{
+		float localStart = GetVectorDotProduct(offset, axes[i]);
+		float localDelta = GetVectorDotProduct(delta, axes[i]);
+		
+		if (localDelta == 0.0)
+		{
+			if (localStart < mins[i] || localStart > maxs[i])
+				return false;
+			
+			continue;
+		}
+		
+		float near = ((localDelta > 0.0 ? mins[i] : maxs[i]) - localStart) / localDelta;
+		float far = ((localDelta > 0.0 ? maxs[i] : mins[i]) - localStart) / localDelta;
+		
+		if (near > enter)
+			enter = near;
+		
+		if (far < leave)
+			leave = far;
 	}
 	
-	if (!CloseEnough(dir[1], 0.0, FLOAT_EPSILON))
-	{
-		float recipDir = 1.0 / dir[1];
-		float t1 = (mins[1] - start[1]) * recipDir;
-		float t2 = (maxs[1] - start[1]) * recipDir;
-		
-		if (t1 < t2)
-			near = Max(t1, near), far = Min(t2, far);
-		else // Swap t1 and t2.
-			near = Max(t2, near), far = Min(t1, far);
-		
-		if (near > far)
-			return false;
-	}
-	else if (start[1] < mins[1] || start[1] > maxs[1])
-	{
-		// The ray can't possibly enter the box, abort
-		return false;
-	}
-	
-	// Ray is parallel to plane in question
-	if (!CloseEnough(dir[2], 0.0, FLOAT_EPSILON))
-	{
-		float recipDir = 1.0 / dir[2];
-		float t1 = (mins[2] - start[2]) * recipDir;
-		float t2 = (maxs[2] - start[2]) * recipDir;
-		
-		if (t1 < t2)
-			near = Max(t1, near), far = Min(t2, far);
-		else // Swap t1 and t2.
-			near = Max(t2, near), far = Min(t1, far);
-
-		if (near > far)
-			return false; // Box is missed since we "exit" before entering it
-	}
-	else if (start[2] < mins[2] || start[2] > maxs[2])
-	{
-		// The ray can't possibly enter the box, abort
-		return false;
-	}
-	
-	return near <= far;
-}
-
-bool CloseEnough(float a, float b, float epsilon)
-{
-	return FloatAbs(a - b) <= epsilon;
+	fraction = enter;
+	return enter <= leave;
 }
 
 Address DereferencePointer(Address addr)

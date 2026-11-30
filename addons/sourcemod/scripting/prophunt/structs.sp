@@ -129,3 +129,12 @@ enum struct PropConfig
 }
 
 ArrayList g_PropConfigs;
+
+// Prop Selection
+enum struct PropCandidate
+{
+	PHPropType type;
+	int index;
+	float fraction;
+	bool containsEye;
+}
