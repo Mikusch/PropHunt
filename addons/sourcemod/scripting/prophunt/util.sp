@@ -55,20 +55,8 @@ void SetFreecamNetworking(int client, bool freecam)
 {
 	if (freecam)
 	{
-		float origin[3];
-		PHPlayer(client).GetBodyOrigin(origin);
-
-		SafeProxy_SetPropVector(client, "tfnonlocaldata.m_vecOrigin", origin);
-		SafeProxy_SetPropFloat(client, "tfnonlocaldata.m_vecOrigin[2]", origin[2]);
-
-		for (int other = 1; other <= MaxClients; other++)
-		{
-			if (IsClientInGame(other) && !IsFakeClient(other) && (TF2_GetClientTeam(other) <= TFTeam_Spectator || GetClientTeam(other) == GetClientTeam(client)))
-			{
-				SafeProxy_SetPropReal(client, "tfnonlocaldata.m_vecOrigin", other);
-				SafeProxy_SetPropReal(client, "tfnonlocaldata.m_vecOrigin[2]", other);
-			}
-		}
+		SafeProxy_SetPropVectorCallback(client, "tfnonlocaldata.m_vecOrigin", SafeProxyCallback_FreecamOrigin);
+		SafeProxy_SetPropFloatCallback(client, "tfnonlocaldata.m_vecOrigin[2]", SafeProxyCallback_FreecamOriginZ);
 
 		// Damage numbers and hit sounds need the player, wherever the camera is
 		SafeProxy_SetTransmit(client, SafeProxyTransmit_Force);
@@ -77,18 +65,34 @@ void SetFreecamNetworking(int client, bool freecam)
 	{
 		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin");
 		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin[2]");
-
-		for (int other = 1; other <= MaxClients; other++)
-		{
-			if (IsClientInGame(other))
-			{
-				SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin", other);
-				SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin[2]", other);
-			}
-		}
-
 		SafeProxy_UnsetTransmit(client);
 	}
+}
+
+static bool ShouldHideFreecam(int client, int viewer)
+{
+	TFTeam team = TF2_GetClientTeam(viewer);
+	return team > TFTeam_Spectator && team != TF2_GetClientTeam(client);
+}
+
+static Action SafeProxyCallback_FreecamOrigin(int client, const char[] prop, float value[3], int viewer, int element)
+{
+	if (!ShouldHideFreecam(client, viewer))
+		return Plugin_Continue;
+
+	PHPlayer(client).GetBodyOrigin(value);
+	return Plugin_Changed;
+}
+
+static Action SafeProxyCallback_FreecamOriginZ(int client, const char[] prop, float &value, int viewer, int element)
+{
+	if (!ShouldHideFreecam(client, viewer))
+		return Plugin_Continue;
+
+	float origin[3];
+	PHPlayer(client).GetBodyOrigin(origin);
+	value = origin[2];
+	return Plugin_Changed;
 }
 
 void DestroyAllDecoys()
