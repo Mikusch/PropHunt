@@ -60,37 +60,19 @@ void SetFreecamNetworking(int client, bool freecam)
 
 		// Damage numbers and hit sounds need the player, wherever the camera is
 		SafeProxy_SetTransmit(client, SafeProxyTransmit_Force);
-
-		CFakeProp prop = PHPlayer(client).GetLockedProp();
-		if (prop.IsValid())
-		{
-			// The camera can leave the body's PVS
-			SafeProxy_SetTransmit(prop.index, SafeProxyTransmit_Force, client);
-			SafeProxy_SetProp(prop.index, "m_bGlowEnabled", true, client);
-		}
 	}
 	else
 	{
 		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin");
 		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin[2]");
 		SafeProxy_UnsetTransmit(client);
-
-		CFakeProp prop = PHPlayer(client).GetLockedProp();
-		if (prop.IsValid())
-		{
-			SafeProxy_UnsetTransmit(prop.index, client);
-			SafeProxy_UnsetProp(prop.index, "m_bGlowEnabled", client);
-		}
 	}
 }
 
 static bool ShouldHideFreecam(int client, int viewer)
 {
-	if (viewer == client)
-		return false;
-
-	int mode = GetEntProp(viewer, Prop_Send, "m_iObserverMode");
-	return (mode != OBS_MODE_IN_EYE && mode != OBS_MODE_CHASE) || GetEntPropEnt(viewer, Prop_Send, "m_hObserverTarget") != client;
+	TFTeam team = TF2_GetClientTeam(viewer);
+	return team > TFTeam_Spectator && team != TF2_GetClientTeam(client);
 }
 
 static Action SafeProxyCallback_FreecamOrigin(int client, const char[] prop, float value[3], int viewer, int element)

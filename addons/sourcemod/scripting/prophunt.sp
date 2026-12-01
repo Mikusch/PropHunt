@@ -754,14 +754,24 @@ void SetCustomModel(int client, const char[] model, PHPropType type, int index)
 	{
 		SetVariantVector3D(config.offset);
 		AcceptEntityInput(client, "SetCustomModelOffset");
+		
+		if (GetVectorLength(config.rotation, true) == 0.0)
+		{
+			AcceptEntityInput(client, "ClearCustomModelRotation");
+		}
+		else
+		{
+			SetVariantVector3D(config.rotation);
+			AcceptEntityInput(client, "SetCustomModelRotation");
+		}
 	}
 	else
 	{
 		SetVariantVector3D(ZERO_VECTOR);
 		AcceptEntityInput(client, "SetCustomModelOffset");
+		
+		AcceptEntityInput(client, "ClearCustomModelRotation");
 	}
-	
-	ApplyCustomModelRotation(client, model);
 	
 	SetEntProp(client, Prop_Data, "m_bloodColor", DONT_BLEED);
 	
@@ -771,20 +781,6 @@ void SetCustomModel(int client, const char[] model, PHPropType type, int index)
 	GetModelTidyName(model, modelTidyName, sizeof(modelTidyName));
 	
 	CPrintToChat(client, "%s %t", PLUGIN_TAG, "PH_Disguise_Changed", modelTidyName);
-}
-
-void ApplyCustomModelRotation(int client, const char[] model)
-{
-	PropConfig config;
-	if (GetConfigByModel(model, config) && GetVectorLength(config.rotation, true) != 0.0)
-	{
-		SetVariantVector3D(config.rotation);
-		AcceptEntityInput(client, "SetCustomModelRotation");
-	}
-	else
-	{
-		AcceptEntityInput(client, "ClearCustomModelRotation");
-	}
 }
 
 void ClearCustomModel(int client, bool notify = false)

@@ -106,6 +106,9 @@ static void OnGameEvent_player_team(Event event, const char[] name, bool dontBro
 	{
 		if (IsFakeProp(entity) || IsDecoy(entity))
 			CFakeProp(entity).UpdateCollisionGroup(client, team);
+
+		if (IsFakeProp(entity))
+			CFakeProp(entity).UpdateTransmit(client, team);
 	}
 }
 

@@ -250,25 +250,21 @@ methodmap PHPlayer
 
 			PSM_SDKHook(prop.index, SDKHook_OnTakeDamage, FakeProp_OnTakeDamage);
 			PSM_SDKHook(prop.index, SDKHook_TraceAttack, FakeProp_TraceAttack);
-			PSM_SDKHook(prop.index, SDKHook_SetTransmit, FakeProp_SetTransmit);
+			prop.SetupLockedProp();
 
 			SetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", ZERO_VECTOR);
 			SetEntityMoveType(client, MOVETYPE_NONE);
 
 			SetEntitySolid(client, SOLID_NONE);
 			SetEntityCollisionGroup(client, view_as<int>(COLLISION_GROUP_IN_VEHICLE));
+			SetEntityRenderMode(client, RENDER_NONE);
 			SetEntityFlags(client, GetEntityFlags(client) | FL_NOTARGET);
 			TF2_AddCondition(client, TFCond_ImmuneToPushback);
 
 			SetEntProp(client, Prop_Data, "m_takedamage", DAMAGE_NO);
 
-			SetEntityRenderMode(client, RENDER_TRANSCOLOR);
-			SetEntityRenderColor(client, 255, 255, 255, 0);
-
-			float angles[3];
-			GetEntPropVector(prop.index, Prop_Data, "m_angRotation", angles);
-			SetVariantVector3D(angles);
-			AcceptEntityInput(client, "SetCustomModelRotation");
+			SetVariantInt(false);
+			AcceptEntityInput(client, "SetCustomModelRotates");
 
 			PrintHintText(client, "%t", "PH_PropLock_Enabled");
 		}
@@ -290,15 +286,13 @@ methodmap PHPlayer
 				SetEntitySolid(client, SOLID_BBOX);
 				SetEntityCollisionGroup(client, view_as<int>(COLLISION_GROUP_PLAYER));
 				SetEntityRenderMode(client, RENDER_NORMAL);
-				SetEntityRenderColor(client, 255, 255, 255, 255);
 				SetEntityFlags(client, GetEntityFlags(client) & ~FL_NOTARGET);
 				TF2_RemoveCondition(client, TFCond_ImmuneToPushback);
 				SetEntProp(client, Prop_Data, "m_takedamage", DAMAGE_YES);
 				SetEntityMoveType(client, MOVETYPE_WALK);
 
-				char model[PLATFORM_MAX_PATH];
-				GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
-				ApplyCustomModelRotation(client, model);
+				SetVariantInt(true);
+				AcceptEntityInput(client, "SetCustomModelRotates");
 			}
 
 			this.DestroyLockedProp();

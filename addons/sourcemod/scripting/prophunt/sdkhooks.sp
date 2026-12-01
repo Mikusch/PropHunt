@@ -121,7 +121,7 @@ static void CDynamicProp_SpawnPost(int prop)
 static bool IsControlPointGlow(int glow)
 {
 	int target = GetEntPropEnt(glow, Prop_Send, "m_hTarget");
-	if (target == -1)
+	if (target == -1 || IsFakeProp(target))
 		return false;
 
 	char model[PLATFORM_MAX_PATH];
@@ -225,21 +225,6 @@ static void CTFProjectile_TouchPost(int projectile, int other)
 
 	if (other == 0 && !IsCTFWeaponBaseGrenadeProj(projectile))
 		SelfDamage_SettleProjectile(projectile);
-}
-
-Action FakeProp_SetTransmit(int entity, int client)
-{
-	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	if (!IsEntityClient(owner) || PHPlayer(owner).IsInFreecam())
-		return Plugin_Continue;
-
-	if (client == owner)
-		return GetEntProp(owner, Prop_Send, "m_nForceTauntCam") ? Plugin_Continue : Plugin_Handled;
-
-	if (!IsClientSourceTV(client) && GetEntPropEnt(client, Prop_Send, "m_hObserverTarget") == owner && GetEntProp(client, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE)
-		return Plugin_Handled;
-
-	return Plugin_Continue;
 }
 
 Action FakeProp_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
