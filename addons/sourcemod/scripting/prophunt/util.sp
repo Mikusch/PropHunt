@@ -51,6 +51,46 @@ bool IsDecoy(int entity)
 	return g_Decoys.FindValue(EntIndexToEntRef(entity)) != -1;
 }
 
+void SetFreecamNetworking(int client, bool freecam)
+{
+	if (freecam)
+	{
+		float origin[3];
+		PHPlayer(client).GetBodyOrigin(origin);
+
+		SafeProxy_SetPropVector(client, "tfnonlocaldata.m_vecOrigin", origin);
+		SafeProxy_SetPropFloat(client, "tfnonlocaldata.m_vecOrigin[2]", origin[2]);
+
+		for (int other = 1; other <= MaxClients; other++)
+		{
+			if (IsClientInGame(other) && !IsFakeClient(other) && (TF2_GetClientTeam(other) <= TFTeam_Spectator || GetClientTeam(other) == GetClientTeam(client)))
+			{
+				SafeProxy_SetPropReal(client, "tfnonlocaldata.m_vecOrigin", other);
+				SafeProxy_SetPropReal(client, "tfnonlocaldata.m_vecOrigin[2]", other);
+			}
+		}
+
+		// Damage numbers and hit sounds need the player, wherever the camera is
+		SafeProxy_SetTransmit(client, SafeProxyTransmit_Force);
+	}
+	else
+	{
+		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin");
+		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin[2]");
+
+		for (int other = 1; other <= MaxClients; other++)
+		{
+			if (IsClientInGame(other))
+			{
+				SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin", other);
+				SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin[2]", other);
+			}
+		}
+
+		SafeProxy_UnsetTransmit(client);
+	}
+}
+
 void DestroyAllDecoys()
 {
 	while (g_Decoys.Length > 0)

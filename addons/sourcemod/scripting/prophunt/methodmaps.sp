@@ -200,12 +200,22 @@ methodmap PHPlayer
 			SetEntityMoveType(client, MOVETYPE_NOCLIP);
 
 			SetEntProp(client, Prop_Send, "m_usSolidFlags", solidFlags | view_as<int>(FSOLID_NOT_SOLID));
+
+			SetVariantInt(false);
+			AcceptEntityInput(client, "SetForcedTauntCam");
+
+			SetFreecamNetworking(client, true);
 		}
 		else
 		{
 			this.ReturnToBody();
 			SetEntityMoveType(client, MOVETYPE_NONE);
 			SetEntProp(client, Prop_Send, "m_usSolidFlags", solidFlags & ~view_as<int>(FSOLID_NOT_SOLID));
+
+			SetVariantInt(this.InForcedTauntCam);
+			AcceptEntityInput(client, "SetForcedTauntCam");
+
+			SetFreecamNetworking(client, false);
 		}
 
 		return true;
@@ -262,9 +272,10 @@ methodmap PHPlayer
 		{
 			if (IsClientInGame(client))
 			{
-				MoveType moveType = GetEntityMoveType(client);
-				if (moveType == MOVETYPE_NONE || moveType == MOVETYPE_NOCLIP)
+				if (!this.ToggleFreecam(false) && GetEntityMoveType(client) == MOVETYPE_NONE)
 					this.ReturnToBody();
+
+				SetFreecamNetworking(client, false);
 			}
 
 			this.PropLockEnabled = false;

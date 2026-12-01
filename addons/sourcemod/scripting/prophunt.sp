@@ -329,7 +329,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		PHPlayer(client).PlaceDecoy();
 	
 	// IN_RELOAD switches betweeen first-person and third-person view
-	if (buttons & IN_RELOAD && buttonsChanged & IN_RELOAD)
+	if (buttons & IN_RELOAD && buttonsChanged & IN_RELOAD && !PHPlayer(client).IsInFreecam())
 	{
 		bool value = PHPlayer(client).InForcedTauntCam = !PHPlayer(client).InForcedTauntCam;
 		

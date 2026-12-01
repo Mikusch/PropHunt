@@ -233,13 +233,10 @@ Action FakeProp_SetTransmit(int entity, int client)
 	if (!IsEntityClient(owner) || GetEntProp(owner, Prop_Send, "m_nForceTauntCam") || PHPlayer(owner).IsInFreecam())
 		return Plugin_Continue;
 
-	if (client == owner)
-		return Plugin_Handled;
+	if (client != owner && (IsClientSourceTV(client) || GetEntPropEnt(client, Prop_Send, "m_hObserverTarget") != owner || GetEntProp(client, Prop_Send, "m_iObserverMode") != OBS_MODE_IN_EYE))
+		return Plugin_Continue;
 
-	if (!IsClientSourceTV(client) && GetEntPropEnt(client, Prop_Send, "m_hObserverTarget") == owner && GetEntProp(client, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE)
-		return Plugin_Handled;
-
-	return Plugin_Continue;
+	return Plugin_Handled;
 }
 
 Action FakeProp_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
