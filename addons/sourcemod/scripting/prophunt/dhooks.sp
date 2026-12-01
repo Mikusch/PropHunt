@@ -244,6 +244,9 @@ static MRESReturn CTFPlayer_Spawn_Pre(int player)
 	ClearCustomModel(player);
 	PHPlayer(player).OldMaxHealth = 0;
 	
+	if (TF2_GetClientTeam(player) == TFTeam_Props)
+		TF2_SetPlayerClass(player, TFClass_Scout, _, false);
+	
 	return MRES_Ignored;
 }
 

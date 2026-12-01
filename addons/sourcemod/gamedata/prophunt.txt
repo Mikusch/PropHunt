@@ -125,13 +125,6 @@
 				"linux64"	"67"
 				"windows64"	"66"
 			}
-			"CBaseEntity::GetMaxHealth"
-			{
-				"linux"		"124"
-				"windows"	"123"
-				"linux64"	"124"
-				"windows64"	"123"
-			}
 			"CBaseEntity::ModifyOrAppendCriteria"
 			{
 				"linux"		"125"

@@ -42,11 +42,7 @@ static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBr
 
 	if (team == TFTeam_Props)
 	{
-		TF2_SetPlayerClass(client, TFClass_Scout, _, false);
 		AcceptEntityInput(client, "DisableShadow");
-
-		// Changing the class keeps the health of the class the player spawned as
-		SetEntityHealth(client, SDKCall_CBaseEntity_GetMaxHealth(client));
 
 		// Some things, like setting conditions, only works with a delay
 		PSM_CreateTimer(0.1, Timer_PropPostSpawn, GetClientSerial(client));
