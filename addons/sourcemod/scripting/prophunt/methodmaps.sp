@@ -257,14 +257,18 @@ methodmap PHPlayer
 
 			SetEntitySolid(client, SOLID_NONE);
 			SetEntityCollisionGroup(client, view_as<int>(COLLISION_GROUP_IN_VEHICLE));
-			SetEntityRenderMode(client, RENDER_NONE);
 			SetEntityFlags(client, GetEntityFlags(client) | FL_NOTARGET);
 			TF2_AddCondition(client, TFCond_ImmuneToPushback);
 
 			SetEntProp(client, Prop_Data, "m_takedamage", DAMAGE_NO);
 
-			SetVariantInt(false);
-			AcceptEntityInput(client, "SetCustomModelRotates");
+			SetEntityRenderMode(client, RENDER_TRANSCOLOR);
+			SetEntityRenderColor(client, 255, 255, 255, 0);
+
+			float angles[3];
+			GetEntPropVector(prop.index, Prop_Data, "m_angRotation", angles);
+			SetVariantVector3D(angles);
+			AcceptEntityInput(client, "SetCustomModelRotation");
 
 			PrintHintText(client, "%t", "PH_PropLock_Enabled");
 		}
@@ -286,13 +290,15 @@ methodmap PHPlayer
 				SetEntitySolid(client, SOLID_BBOX);
 				SetEntityCollisionGroup(client, view_as<int>(COLLISION_GROUP_PLAYER));
 				SetEntityRenderMode(client, RENDER_NORMAL);
+				SetEntityRenderColor(client, 255, 255, 255, 255);
 				SetEntityFlags(client, GetEntityFlags(client) & ~FL_NOTARGET);
 				TF2_RemoveCondition(client, TFCond_ImmuneToPushback);
 				SetEntProp(client, Prop_Data, "m_takedamage", DAMAGE_YES);
 				SetEntityMoveType(client, MOVETYPE_WALK);
 
-				SetVariantInt(true);
-				AcceptEntityInput(client, "SetCustomModelRotates");
+				char model[PLATFORM_MAX_PATH];
+				GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+				ApplyCustomModelRotation(client, model);
 			}
 
 			this.DestroyLockedProp();
