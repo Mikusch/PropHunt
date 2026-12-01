@@ -308,7 +308,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	}
 	
 	// IN_ATTACK2 locks the player's prop view
-	if (buttons & IN_ATTACK2 && buttonsChanged & IN_ATTACK2)
+	if (buttons & IN_ATTACK2 && buttonsChanged & IN_ATTACK2 && !PHPlayer(client).IsInFreecam())
 	{
 		if (!ph_prop_proplock_enabled.BoolValue)
 		{
