@@ -48,9 +48,12 @@ void SelfDamage_Init()
 	PSM_AddUserMessageHook(GetUserMessageId("PlayerJarated"), UserMsg_PlayerJarated);
 }
 
-void SelfDamage_Deal(int client, int weapon, float damage)
+void SelfDamage_Deal(int client, int weapon, float damage, int inflictor = -1)
 {
-	SDKHooks_TakeDamage(client, IsValidEntity(weapon) ? weapon : 0, client, damage, DMG_GENERIC | DMG_PREVENT_PHYSICS_FORCE);
+	if (inflictor == -1)
+		inflictor = IsValidEntity(weapon) ? weapon : 0;
+
+	SDKHooks_TakeDamage(client, inflictor, client, damage, DMG_GENERIC | DMG_PREVENT_PHYSICS_FORCE);
 }
 
 float SelfDamage_RemoveDamageBonus(int weapon, float damage)
@@ -131,7 +134,7 @@ void SelfDamage_SettleProjectile(int projectile)
 		damage = SelfDamage_RemoveDamageBonus(launcher, damage);
 	}
 
-	SelfDamage_Deal(owner, launcher, damage * ph_hunter_damage_modifier_projectile.FloatValue);
+	SelfDamage_Deal(owner, launcher, damage * ph_hunter_damage_modifier_projectile.FloatValue, projectile);
 }
 
 void SelfDamage_OnClientDisconnect(int client)
