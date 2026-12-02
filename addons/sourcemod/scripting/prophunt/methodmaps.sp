@@ -24,6 +24,7 @@ static int g_aPlayerStatsOldMaxHealth[MAXPLAYERS + 1];
 static bool g_aPlayerStatsPropLockEnabled[MAXPLAYERS + 1];
 static bool g_aPlayerStatsInForcedTauntCam[MAXPLAYERS + 1];
 static bool g_aPlayerStatsHasReceivedBonus[MAXPLAYERS + 1];
+static bool g_aPlayerStatsWasPropThisRound[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextTauntTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextDecoyTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsLockOrigin[MAXPLAYERS + 1][3];
@@ -113,6 +114,18 @@ methodmap PHPlayer
 		{
 			g_aPlayerStatsHasReceivedBonus[this.entindex] = hasReceivedBonus;
 			SDKHooks_UpdateControlPointGlows(this.entindex);
+		}
+	}
+	
+	property bool WasPropThisRound
+	{
+		public get()
+		{
+			return g_aPlayerStatsWasPropThisRound[this.entindex];
+		}
+		public set(bool wasPropThisRound)
+		{
+			g_aPlayerStatsWasPropThisRound[this.entindex] = wasPropThisRound;
 		}
 	}
 	
@@ -428,6 +441,7 @@ methodmap PHPlayer
 		this.OldMaxHealth = 0;
 		this.InForcedTauntCam = true;
 		this.HasReceivedBonus = false;
+		this.WasPropThisRound = false;
 		this.NextTauntTime = -1.0;
 		this.NextDecoyTime = -1.0;
 		this.TogglePropLock(false, false);

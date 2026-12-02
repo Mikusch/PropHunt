@@ -29,6 +29,7 @@ void Console_Init()
 	PSM_AddCommandListener(CommandListener_BlockInFreecam, "voicemenu");
 	PSM_AddCommandListener(CommandListener_BlockInFreecam, "taunt");
 	PSM_AddCommandListener(CommandListener_BlockInFreecam, "weapon_taunt");
+	PSM_AddCommandListener(CommandListener_JoinClass, "joinclass");
 	
 	PSM_AddMultiTargetFilter("@prop", MultiTargetFilter_FilterProps, "PH_Target_Props", true);
 	PSM_AddMultiTargetFilter("@props", MultiTargetFilter_FilterProps, "PH_Target_Props", true);
@@ -213,6 +214,30 @@ static Action CommandListener_BlockInFreecam(int client, const char[] command, i
 		return Plugin_Handled;
 
 	return Plugin_Continue;
+}
+
+static Action CommandListener_JoinClass(int client, const char[] command, int argc)
+{
+	if (client != 0 && g_InSetup)
+		RequestFrame(RequestFrameCallback_SpawnInSetup, GetClientSerial(client));
+
+	return Plugin_Continue;
+}
+
+static void RequestFrameCallback_SpawnInSetup(int serial)
+{
+	int client = GetClientFromSerial(serial);
+	if (client == 0 || !g_InSetup || GameRules_GetRoundState() != RoundState_Stalemate || IsPlayerAlive(client) || GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass") == view_as<int>(TFClass_Unknown))
+		return;
+
+	TFTeam team = TF2_GetClientTeam(client);
+	if (team == TFTeam_Props ? g_IsLastPropStanding : (team != TFTeam_Hunters || PHPlayer(client).WasPropThisRound))
+		return;
+
+	TF2_RespawnPlayer(client);
+
+	if (team == TFTeam_Hunters && ph_hunter_setup_freeze.BoolValue)
+		TF2Attrib_AddCustomPlayerAttribute(client, "no_attack", 1.0);
 }
 
 static bool MultiTargetFilter_FilterProps(const char[] pattern, ArrayList clients)

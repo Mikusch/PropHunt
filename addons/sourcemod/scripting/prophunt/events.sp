@@ -95,6 +95,9 @@ static void OnGameEvent_player_team(Event event, const char[] name, bool dontBro
 	// The event fires before the team changes
 	TFTeam team = view_as<TFTeam>(event.GetInt("team"));
 
+	if (team == TFTeam_Props)
+		PHPlayer(client).WasPropThisRound = true;
+
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "base_boss")) != -1)
 	{
@@ -198,18 +201,17 @@ static void OnGameEvent_arena_round_start(Event event, const char[] name, bool d
 		}
 	}
 	
-	if (ph_hunter_setup_freeze.BoolValue)
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		for (int client = 1; client <= MaxClients; client++)
-		{
-			if (!IsClientInGame(client))
-				continue;
-			
-			if (TF2_GetClientTeam(client) != TFTeam_Hunters)
-				continue;
-			
+		if (!IsClientInGame(client))
+			continue;
+		
+		TFTeam team = TF2_GetClientTeam(client);
+		
+		if (team == TFTeam_Props)
+			PHPlayer(client).WasPropThisRound = true;
+		else if (team == TFTeam_Hunters && ph_hunter_setup_freeze.BoolValue)
 			TF2Attrib_AddCustomPlayerAttribute(client, "no_attack", 1.0);
-		}
 	}
 }
 
