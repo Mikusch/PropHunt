@@ -83,6 +83,21 @@
 		"en"		"PropLock™ Unavailable"
 	}
 
+	"PH_PropLock_NotInRound"
+	{
+		"en"		"PropLock™ Unavailable\nOnly available during the round"
+	}
+
+	"PH_PropLock_Hazard"
+	{
+		"en"		"PropLock™ Unavailable\nToo close to a hazard"
+	}
+
+	"PH_PropLock_Obstructed"
+	{
+		"en"		"PropLock™ Unavailable\nSomeone is in the way"
+	}
+
 	"PH_Decoy_Unavailable"
 	{
 		"en"		"Decoy Unavailable"

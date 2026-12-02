@@ -218,17 +218,24 @@ methodmap PHPlayer
 		if (toggle)
 		{
 			if (IsPlayerInHurtTrigger(client))
+			{
+				PrintHintText(client, "%t", "PH_PropLock_Hazard");
 				return false;
+			}
 
 			GetClientAbsOrigin(client, g_aPlayerStatsLockOrigin[client]);
 
 			CFakeProp prop = CFakeProp.CreateFromPlayer(this);
 			if (!prop.IsValid())
+			{
+				PrintHintText(client, "%t", "PH_PropLock_Unavailable");
 				return false;
+			}
 
 			if (prop.IsObstructed())
 			{
 				prop.Destroy();
+				PrintHintText(client, "%t", "PH_PropLock_Obstructed");
 				return false;
 			}
 

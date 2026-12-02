@@ -307,17 +307,16 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	// IN_ATTACK2 locks the player's prop view
 	if (buttons & IN_ATTACK2 && buttonsChanged & IN_ATTACK2 && !PHPlayer(client).IsInFreecam())
 	{
-		if (!ph_prop_proplock_enabled.BoolValue)
-		{
-			PrintHintText(client, "%t", "PH_PropLock_Unavailable");
-		}
-		else if (PHPlayer(client).PropLockEnabled)
+		if (PHPlayer(client).PropLockEnabled)
 		{
 			PHPlayer(client).TogglePropLock(false);
 		}
-		else if (GameRules_GetRoundState() != RoundState_Stalemate || !PHPlayer(client).TogglePropLock(true))
+		else if (ph_prop_proplock_enabled.BoolValue)
 		{
-			PrintHintText(client, "%t", "PH_PropLock_Unavailable");
+			if (GameRules_GetRoundState() != RoundState_Stalemate)
+				PrintHintText(client, "%t", "PH_PropLock_NotInRound");
+			else
+				PHPlayer(client).TogglePropLock(true); // Shows its own reason when it fails
 		}
 	}
 	
