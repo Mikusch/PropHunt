@@ -19,12 +19,12 @@
 #pragma newdecls required
 
 static GlobalForward g_ForwardOnPlayerDisguised;
-static GlobalForward g_hForwardOnTaunt;
+static GlobalForward g_ForwardOnPlayerTaunt;
 
 void Forwards_Init()
 {
 	g_ForwardOnPlayerDisguised = new GlobalForward("PropHunt_OnPlayerDisguised", ET_Ignore, Param_Cell, Param_String);
-	g_hForwardOnTaunt = new GlobalForward("PropHunt_OnPlayerTaunt", ET_Single, Param_Cell, Param_String, Param_Cell);
+	g_ForwardOnPlayerTaunt = new GlobalForward("PropHunt_OnPlayerTaunt", ET_Hook, Param_Cell, Param_String, Param_Cell, Param_CellByRef, Param_CellByRef, Param_FloatByRef, Param_CellByRef);
 }
 
 void Forward_OnPlayerDisguised(int client, const char[] model)
@@ -35,15 +35,33 @@ void Forward_OnPlayerDisguised(int client, const char[] model)
 	Call_Finish();
 }
 
-Action Forwards_OnTaunt(int client, char[] sound, int maxlength)
+Action Forward_OnPlayerTaunt(int client, char[] sample, int maxlength, int &channel, int &level, float &volume, int &pitch)
 {
-	Action returnVal = Plugin_Continue;
+	char newSample[PLATFORM_MAX_PATH];
+	strcopy(newSample, sizeof(newSample), sample);
+	int newChannel = channel, newLevel = level, newPitch = pitch;
+	float newVolume = volume;
 	
-	Call_StartForward(g_hForwardOnTaunt);
+	Action result = Plugin_Continue;
+	
+	Call_StartForward(g_ForwardOnPlayerTaunt);
 	Call_PushCell(client);
-	Call_PushStringEx(sound, maxlength, SM_PARAM_STRING_UTF8 | SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
-	Call_PushCell(maxlength);
-	Call_Finish(returnVal);
+	Call_PushStringEx(newSample, sizeof(newSample), SM_PARAM_STRING_UTF8 | SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
+	Call_PushCell(sizeof(newSample));
+	Call_PushCellRef(newChannel);
+	Call_PushCellRef(newLevel);
+	Call_PushFloatRef(newVolume);
+	Call_PushCellRef(newPitch);
+	Call_Finish(result);
 	
-	return returnVal;
+	if (result == Plugin_Changed)
+	{
+		strcopy(sample, maxlength, newSample);
+		channel = newChannel;
+		level = newLevel;
+		volume = newVolume;
+		pitch = newPitch;
+	}
+	
+	return result;
 }

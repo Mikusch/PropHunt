@@ -308,44 +308,35 @@ methodmap PHPlayer
 	{
 		if (!IsPlayerAlive(this.entindex))
 			return;
-
+		
 		if (GetGameTime() < this.NextTauntTime)
 			return;
 		
-		char sound[PLATFORM_MAX_PATH];
-		
-		// Only props have taunt sounds by default, but subplugins can override this
-		if (TF2_GetClientTeam(this.entindex) == TFTeam_Props)
-			strcopy(sound, sizeof(sound), TAUNT_SOUND);
-		
-		Action result = Forwards_OnTaunt(this.entindex, sound, sizeof(sound));
-		
-		if (result >= Plugin_Handled)
-			return;
-		
-		if (!sound[0])
-			return;
-		
 		int source = this.IsInFreecam() ? this.GetLockedProp().index : this.entindex;
-
+		
 		char sample[PLATFORM_MAX_PATH];
 		int channel = SNDCHAN_STATIC, level = SNDLEVEL_NORMAL, pitch = SNDPITCH_NORMAL;
 		float volume = SNDVOL_NORMAL;
-
-		if (!PrecacheScriptSound(sound) || !GetGameSoundParams(sound, channel, level, volume, pitch, sample, sizeof(sample), source))
+		
+		// Only props have taunt sounds by default, but subplugins can override this
+		if (TF2_GetClientTeam(this.entindex) == TFTeam_Props && GetGameSoundParams(TAUNT_SOUND, channel, level, volume, pitch, sample, sizeof(sample), source))
 		{
-			if (!PrecacheSound(sound))
-				return;
-
-			strcopy(sample, sizeof(sample), sound);
+			// Shift the pitch a little so repeated taunts don't all sound the same
+			pitch += GetRandomInt(-10, 10);
 		}
-
-		// Shift the pitch a little so repeated taunts don't all sound the same
-		EmitSoundToAll(sample, source, channel, level, _, volume, pitch + GetRandomInt(-10, 10));
-
+		
+		Action result = Forward_OnPlayerTaunt(this.entindex, sample, sizeof(sample), channel, level, volume, pitch);
+		if (result >= Plugin_Handled || !sample[0])
+			return;
+		
+		if (result == Plugin_Changed)
+			PrecacheSound(sample);
+		
+		EmitSoundToAll(sample, source, channel, level, _, volume, pitch);
+		
 		this.NextTauntTime = GetGameTime() + ph_taunt_cooldown.FloatValue;
 	}
-
+	
 	public CFakeProp GetLockedProp()
 	{
 		int ref = g_FakeProp[this.entindex];

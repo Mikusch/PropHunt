@@ -29,15 +29,20 @@
 forward void PropHunt_OnPlayerDisguised(int client, const char[] model);
 
 /**
- * Called when a player is taunting.
+ * Called when a player taunts. Only props have a taunt sound by default.
+ * To play a game sound, fill in the parameters with GetGameSoundParams.
  *
  * @param client		The client index.
- * @param sound			The sound being played.
- * @param maxlength		Maximum length of the sound buffer.
+ * @param sample		Sound file to play, empty if the player has no taunt sound.
+ * @param maxlength		Maximum length of the sample buffer.
+ * @param channel		Channel to emit on.
+ * @param level			Sound level.
+ * @param volume		Sound volume.
+ * @param pitch			Sound pitch.
  *
- * @return Plugin_Handled to block the taunt from playing, Plugin_Continue otherwise.
+ * @return Plugin_Changed to apply changes, Plugin_Handled or Plugin_Stop to block the taunt, Plugin_Continue otherwise.
  */
-forward Action PropHunt_OnPlayerTaunt(int client, char[] sound, int maxlength);
+forward Action PropHunt_OnPlayerTaunt(int client, char[] sample, int maxlength, int &channel, int &level, float &volume, int &pitch);
 
 public SharedPlugin __pl_prophunt =
 {
