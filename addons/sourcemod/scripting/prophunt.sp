@@ -59,6 +59,7 @@ ConVar ph_prop_freecam_enabled;
 ConVar ph_prop_decoy_max;
 ConVar ph_prop_decoy_cooldown;
 ConVar ph_prop_decoy_stun_duration;
+ConVar ph_taunt_cooldown;
 ConVar ph_hunter_damage_modifier_gun;
 ConVar ph_hunter_damage_modifier_melee;
 ConVar ph_hunter_damage_modifier_flamethrower;
@@ -403,6 +404,7 @@ void Precache()
 	PrecacheSound("#" ... SOUND_LAST_PROP);
 	PrecacheSound(LOCK_SOUND);
 	PrecacheSound(UNLOCK_SOUND);
+	PrecacheScriptSound(TAUNT_SOUND);
 	PrecacheSound(DECOY_PLACE_SOUND);
 	PrecacheScriptSound(DECOY_BREAK_SOUND);
 	PrecacheParticleSystem(DECOY_BREAK_PARTICLE);
@@ -895,19 +897,28 @@ static void ShowPropControls(int client)
 				float cooldown = player.NextDecoyTime - GetGameTime();
 				
 				if (left > 0 && cooldown > 0.0)
-					AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_DecoyCooldown", left, maxDecoys, RoundToCeil(cooldown));
+					AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_DecoyCooldown", left, maxDecoys, CeilToTenth(cooldown));
 				else
 					AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_Decoy", left, maxDecoys);
 			}
 		}
 	}
 	
-	AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_Taunt");
+	float tauntCooldown = player.NextTauntTime - GetGameTime();
+	if (tauntCooldown > 0.0)
+		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_TauntCooldown", CeilToTenth(tauntCooldown));
+	else
+		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_Taunt");
 	
 	if (!player.IsInFreecam())
 		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_ThirdPerson");
 	
 	PrintKeyHintText(client, "%s", controls);
+}
+
+static float CeilToTenth(float value)
+{
+	return float(RoundToCeil(value * 10.0)) / 10.0;
 }
 
 static void AppendControl(char[] controls, int maxlength, const char[] format, any ...)

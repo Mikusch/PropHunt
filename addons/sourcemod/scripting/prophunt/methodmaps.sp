@@ -316,7 +316,7 @@ methodmap PHPlayer
 		
 		// Only props have taunt sounds by default, but subplugins can override this
 		if (TF2_GetClientTeam(this.entindex) == TFTeam_Props)
-			strcopy(sound, sizeof(sound), g_DefaultTauntSounds[GetRandomInt(0, sizeof(g_DefaultTauntSounds) - 1)]);
+			strcopy(sound, sizeof(sound), TAUNT_SOUND);
 		
 		Action result = Forwards_OnTaunt(this.entindex, sound, sizeof(sound));
 		
@@ -328,12 +328,22 @@ methodmap PHPlayer
 		
 		int source = this.IsInFreecam() ? this.GetLockedProp().index : this.entindex;
 
-		if (PrecacheScriptSound(sound))
-			EmitGameSoundToAll(sound, source);
-		else if (PrecacheSound(sound))
-			EmitSoundToAll(sound, source, SNDCHAN_STATIC, 85, .pitch = GetRandomInt(90, 110));
-		
-		this.NextTauntTime = GetGameTime() + 2.0;
+		char sample[PLATFORM_MAX_PATH];
+		int channel = SNDCHAN_STATIC, level = SNDLEVEL_NORMAL, pitch = SNDPITCH_NORMAL;
+		float volume = SNDVOL_NORMAL;
+
+		if (!PrecacheScriptSound(sound) || !GetGameSoundParams(sound, channel, level, volume, pitch, sample, sizeof(sample), source))
+		{
+			if (!PrecacheSound(sound))
+				return;
+
+			strcopy(sample, sizeof(sample), sound);
+		}
+
+		// Shift the pitch a little so repeated taunts don't all sound the same
+		EmitSoundToAll(sample, source, channel, level, _, volume, pitch + GetRandomInt(-10, 10));
+
+		this.NextTauntTime = GetGameTime() + ph_taunt_cooldown.FloatValue;
 	}
 
 	public CFakeProp GetLockedProp()

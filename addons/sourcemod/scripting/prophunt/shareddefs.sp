@@ -34,6 +34,7 @@
 #define SOUND_LAST_PROP	"prophunt/oneandonly_hq.mp3"
 #define LOCK_SOUND		"buttons/button3.wav"
 #define UNLOCK_SOUND	"buttons/button24.wav"
+#define TAUNT_SOUND		"Passtime.AskForBall"
 
 #define DECOY_PLACE_SOUND		"ui/item_mtp_drop.wav"
 #define DECOY_BREAK_SOUND		"Game.HappyBirthdayNoiseMaker"
@@ -54,27 +55,6 @@ enum PHPropType
 	Prop_None,		/**< Invalid or no prop */
 	Prop_Static,	/**< Static prop, index corresponds to position in static prop array */
 	Prop_Entity,	/**< Entity-based prop, index corresponds to entity reference */
-};
-
-char g_DefaultTauntSounds[][] =
-{
-	"Halloween.BlackCat",
-	"Halloween.Gremlin",
-	"Halloween.Werewolf",
-	"Halloween.Witch",
-	"Halloween.Banshee",
-	"Halloween.CrazyLaugh",
-	"Halloween.SFX",
-	"Halloween.Stabby",
-	"Fundraiser.Bell",
-	"Fundraiser.Tingsha",
-	"Fundraiser.PrayerBowl",
-	"Samurai.Exaltation",
-	"Samurai.Koto",
-	"Summer.Fireworks",
-	"Game.HappyBirthdayNoiseMaker",
-	"soccer.vuvezela",
-	"xmas.jingle_noisemaker"
 };
 
 // settings for m_takedamage
