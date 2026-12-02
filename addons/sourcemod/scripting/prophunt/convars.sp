@@ -31,7 +31,7 @@ void ConVars_Init()
 	ph_prop_proplock_enabled = CreateConVar("ph_prop_proplock_enabled", "1", "When set, props are allowed to freeze in place.");
 	ph_prop_freecam_enabled = CreateConVar("ph_prop_freecam_enabled", "1", "When set, locked props are allowed to fly their camera around freely.");
 	ph_prop_decoy_max = CreateConVar("ph_prop_decoy_max", "2", "Maximum number of decoys each prop can have at once. Set to 0 to disable decoys.", _, true, 0.0);
-	ph_prop_decoy_cooldown = CreateConVar("ph_prop_decoy_cooldown", "15.0", "Time between placing decoys, in seconds.", _, true, 0.0);
+	ph_prop_decoy_cooldown = CreateConVar("ph_prop_decoy_cooldown", "5.0", "Time between placing decoys, in seconds.", _, true, 0.0);
 	ph_prop_decoy_stun_duration = CreateConVar("ph_prop_decoy_stun_duration", "5.0", "Duration of the stun on the Hunter who destroys a decoy, in seconds. Set to 0 to disable the stun.", _, true, 0.0);
 	ph_hunter_damage_modifier_gun = CreateConVar("ph_hunter_damage_modifier_gun", "0.33", "Modifier of self-damage taken from bullets.");
 	ph_hunter_damage_modifier_melee = CreateConVar("ph_hunter_damage_modifier_melee", "0.15", "Modifier of self-damage taken from melees.");
@@ -39,7 +39,8 @@ void ConVars_Init()
 	ph_hunter_damage_modifier_projectile = CreateConVar("ph_hunter_damage_modifier_projectile", "0.33", "Modifier of self-damage taken from projectiles.");
 	ph_hunter_damage_modifier_scoutprimary_push = CreateConVar("ph_hunter_damage_modifier_scoutprimary_push", "5.0", "Modifier of self-damage taken from the Shortstop's shove ability.");
 	ph_hunter_setup_freeze = CreateConVar("ph_hunter_setup_freeze", "1", "When set, prevent Hunter movement during setup.");
-	ph_regenerate_last_prop = CreateConVar("ph_regenerate_last_prop", "1", "When set, regenerate the last prop so that they receive their weapons.");
+	ph_last_prop_speed_boost = CreateConVar("ph_last_prop_speed_boost", "1", "When set, the last prop receives a speed boost.");
+	ph_last_prop_stun_duration = CreateConVar("ph_last_prop_stun_duration", "15.0", "Duration of the stun on all Hunters when only one prop is left, in seconds. The round timer is extended by the same amount. Set to 0 to disable the stun.", _, true, 0.0);
 	ph_chat_tip_interval = CreateConVar("ph_chat_tip_interval", "240.0", "Interval at which tips are printed in chat, in seconds. Set to 0 to disable chat tips.");
 	ph_bonus_refresh_interval = CreateConVar("ph_bonus_refresh_interval", "60.0", "Interval at which the control point bonus refreshes, in seconds.");
 	ph_healing_modifier = CreateConVar("ph_healing_modifier", "0.25", "Modifier of the amount of healing received from continuous healing sources.");

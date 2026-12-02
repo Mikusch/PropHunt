@@ -24,7 +24,6 @@ static int g_aPlayerStatsOldMaxHealth[MAXPLAYERS + 1];
 static bool g_aPlayerStatsPropLockEnabled[MAXPLAYERS + 1];
 static bool g_aPlayerStatsInForcedTauntCam[MAXPLAYERS + 1];
 static bool g_aPlayerStatsHasReceivedBonus[MAXPLAYERS + 1];
-static bool g_aPlayerStatsIsLastProp[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextTauntTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextDecoyTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsLockOrigin[MAXPLAYERS + 1][3];
@@ -117,18 +116,6 @@ methodmap PHPlayer
 		}
 	}
 	
-	property bool IsLastProp
-	{
-		public get()
-		{
-			return g_aPlayerStatsIsLastProp[this.entindex];
-		}
-		public set(bool isLastProp)
-		{
-			g_aPlayerStatsIsLastProp[this.entindex] = isLastProp;
-		}
-	}
-	
 	property float NextTauntTime
 	{
 		public get()
@@ -191,7 +178,7 @@ methodmap PHPlayer
 
 		if (toggle)
 		{
-			if (!ph_prop_freecam_enabled.BoolValue || !this.PropLockEnabled || this.IsLastProp)
+			if (!ph_prop_freecam_enabled.BoolValue || !this.PropLockEnabled)
 				return false;
 
 			if (GetEntityFlags(client) & FL_DUCKING)
@@ -329,7 +316,7 @@ methodmap PHPlayer
 		if (result >= Plugin_Handled)
 			return;
 		
-		if (sound[0] == EOS)
+		if (!sound[0])
 			return;
 		
 		int source = this.IsInFreecam() ? this.GetLockedProp().index : this.entindex;
@@ -401,18 +388,8 @@ methodmap PHPlayer
 			return;
 		}
 
-		if (this.GetDecoyCount() >= max)
-		{
-			PrintHintText(client, "%t", "PH_Decoy_LimitReached");
+		if (this.GetDecoyCount() >= max || this.NextDecoyTime > GetGameTime())
 			return;
-		}
-
-		float cooldown = this.NextDecoyTime - GetGameTime();
-		if (cooldown > 0.0)
-		{
-			PrintHintText(client, "%t", "PH_Decoy_Cooldown", RoundToCeil(cooldown));
-			return;
-		}
 
 		CFakeProp decoy = CFakeProp.CreateFromPlayer(this);
 		if (!decoy.IsValid())
@@ -444,7 +421,6 @@ methodmap PHPlayer
 		this.OldMaxHealth = 0;
 		this.InForcedTauntCam = true;
 		this.HasReceivedBonus = false;
-		this.IsLastProp = false;
 		this.NextTauntTime = -1.0;
 		this.NextDecoyTime = -1.0;
 		this.TogglePropLock(false, false);

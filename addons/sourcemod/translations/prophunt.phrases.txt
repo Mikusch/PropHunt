@@ -88,20 +88,14 @@
 		"en"		"Decoy Unavailable"
 	}
 
-	"PH_Decoy_Cooldown"
-	{
-		"#format"	"{1:d}"
-		"en"		"Decoy available in {1} seconds"
-	}
-
-	"PH_Decoy_LimitReached"
-	{
-		"en"		"Decoy Limit Reached"
-	}
-
 	"PH_Decoy_Destroyed"
 	{
 		"en"		"Your decoy was destroyed!"
+	}
+
+	"PH_LastProp_Bonus"
+	{
+		"en"		"You are the last prop! Hunters are stunned and you have a speed boost."
 	}
 	
 	"PH_Disguise_Changed"
@@ -153,9 +147,51 @@
 		"en"		"Failed to query your client for the value of \"{1}\"."
 	}
 	
-	"PH_PropControls"
+	"PH_PropControls_SelectProp"
 	{
-		"en"		"%%+attack%% SELECT PROP %%+attack2%% LOCK PROP %%+jump%% FREECAM WHILE LOCKED %%+attack3%% PLACE DECOY %%+taunt%% TAUNT %%+reload%% TOGGLE THIRDPERSON"
+		"en"		"%%+attack%% SELECT PROP"
+	}
+	
+	"PH_PropControls_LockProp"
+	{
+		"en"		"%%+attack2%% LOCK PROP"
+	}
+	
+	"PH_PropControls_UnlockProp"
+	{
+		"en"		"%%+attack2%% UNLOCK PROP"
+	}
+	
+	"PH_PropControls_Decoy"
+	{
+		"#format"	"{1:d},{2:d}"
+		"en"		"%%+attack3%% PLACE DECOY ({1}/{2})"
+	}
+	
+	"PH_PropControls_DecoyCooldown"
+	{
+		"#format"	"{1:d},{2:d},{3:d}"
+		"en"		"%%+attack3%% PLACE DECOY ({1}/{2}, {3}s)"
+	}
+	
+	"PH_PropControls_Freecam"
+	{
+		"en"		"%%+jump%% FREECAM"
+	}
+	
+	"PH_PropControls_LeaveFreecam"
+	{
+		"en"		"%%+jump%% LEAVE FREECAM"
+	}
+	
+	"PH_PropControls_Taunt"
+	{
+		"en"		"%%+taunt%% TAUNT"
+	}
+	
+	"PH_PropControls_ThirdPerson"
+	{
+		"en"		"%%+reload%% TOGGLE THIRDPERSON"
 	}
 	
 	"PH_Bonus_Refreshed"

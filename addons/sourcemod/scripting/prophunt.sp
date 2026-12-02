@@ -41,8 +41,10 @@ bool g_IsLastPropStanding;
 bool g_DisallowPropLocking;
 bool g_InHealthKitTouch;
 int g_FakeProp[MAXPLAYERS + 1];
+int g_RoundTimer = INVALID_ENT_REFERENCE;
 ArrayList g_Decoys;
 Handle g_AntiCheatTimer;
+Handle g_PropUpdateTimer;
 Handle g_ChatTipTimer;
 Handle g_ControlPointBonusTimer;
 
@@ -63,7 +65,8 @@ ConVar ph_hunter_damage_modifier_flamethrower;
 ConVar ph_hunter_damage_modifier_projectile;
 ConVar ph_hunter_damage_modifier_scoutprimary_push;
 ConVar ph_hunter_setup_freeze;
-ConVar ph_regenerate_last_prop;
+ConVar ph_last_prop_speed_boost;
+ConVar ph_last_prop_stun_duration;
 ConVar ph_bonus_refresh_interval;
 ConVar ph_chat_tip_interval;
 ConVar ph_healing_modifier;
@@ -268,12 +271,6 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if (!IsPlayerAlive(client))
 		return Plugin_Continue;
 	
-	if (PHPlayer(client).IsLastProp)
-		PHPlayer(client).ToggleFreecam(false);
-	
-	if (PHPlayer(client).PropLockEnabled && IsPlayerInHurtTrigger(client))
-		PHPlayer(client).TogglePropLock(false);
-	
 	int buttonsChanged = GetEntProp(client, Prop_Data, "m_afButtonPressed") | GetEntProp(client, Prop_Data, "m_afButtonReleased");
 	
 	TFTeam team = TF2_GetClientTeam(client);
@@ -297,7 +294,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 			if (CanPlayerChangeProp(client))
 			{
 				char message[256];
-				if (!SearchForProps(client, message, sizeof(message)) && message[0] != EOS)
+				if (!SearchForProps(client, message, sizeof(message)) && message[0])
 					CPrintToChat(client, message);
 			}
 			else
@@ -359,9 +356,6 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		}
 	}
 	
-	// Show prop controls
-	PrintKeyHintText(client, "%t", "PH_PropControls");
-	
 	// Sprays would come from the camera
 	if (impulse == 201 && PHPlayer(client).IsInFreecam())
 	{
@@ -377,45 +371,17 @@ public Action TF2Items_OnGiveNamedItem(int client, char[] classname, int itemDef
 	if (!PSM_IsEnabled())
 		return Plugin_Continue;
 	
+	// Props stay naked
 	if (TF2_GetClientTeam(client) == TFTeam_Props)
-	{
-		// Make sure that all props except the last stay naked
-		if (!PHPlayer(client).IsLastProp)
-			return Plugin_Handled;
-		
-		// Remove all wearables too
-		if (strncmp(classname, "tf_wearable", 11) == 0)
-			return Plugin_Handled;
-		
-		// Lastly, remove power up canteens and spellbooks
-		if (StrEqual(classname, "tf_powerup_bottle") || StrEqual(classname, "tf_weapon_spellbook"))
-			return Plugin_Handled;
-	}
+		return Plugin_Handled;
 	
 	return Plugin_Continue;
-}
-
-public void TF2_OnConditionRemoved(int client, TFCond condition)
-{
-	if (!PSM_IsEnabled())
-		return;
-
-	if (condition == TFCond_Taunting && PHPlayer(client).IsLastProp)
-	{
-		int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-		if (weapon != -1)
-			SetEntProp(weapon, Prop_Send, "m_fEffects", GetEntProp(weapon, Prop_Send, "m_fEffects") | EF_NODRAW);
-	}
 }
 
 public void TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemDefIndex, int level, int quality, int entity)
 {
 	if (!PSM_IsEnabled())
 		return;
-	
-	// Hide the last prop's items
-	if (PHPlayer(client).IsLastProp)
-		SetItemAlpha(entity, 0);
 	
 	// Nullify cheating attributes
 	if (TF2_GetClientTeam(client) == TFTeam_Hunters)
@@ -468,6 +434,7 @@ void OnPluginStateChanged(bool enabled)
 		Precache();
 
 		g_AntiCheatTimer = CreateTimer(0.1, Timer_CheckStaticPropInfo, _, TIMER_REPEAT);
+		g_PropUpdateTimer = CreateTimer(0.1, Timer_UpdateProps, _, TIMER_REPEAT);
 		
 		if (ph_chat_tip_interval.FloatValue > 0)
 			g_ChatTipTimer = CreateTimer(ph_chat_tip_interval.FloatValue, Timer_PrintChatTip, _, TIMER_REPEAT);
@@ -489,6 +456,7 @@ void OnPluginStateChanged(bool enabled)
 		DestroyAllDecoys();
 
 		delete g_AntiCheatTimer;
+		delete g_PropUpdateTimer;
 		delete g_ChatTipTimer;
 		delete g_ControlPointBonusTimer;
 
@@ -617,7 +585,7 @@ bool SearchForProps(int client, char[] message, int maxlength)
 			found = SelectEntityProp(client, candidate.index, error, sizeof(error));
 		
 		// Props around the player would hide why the prop they are looking at can't be used
-		if (!found && message[0] == EOS && !candidate.containsEye)
+		if (!found && !message[0] && !candidate.containsEye)
 			strcopy(message, maxlength, error);
 	}
 	
@@ -861,25 +829,97 @@ void CheckLastPropStanding(int client)
 		
 		EmitSoundToAll("#" ... SOUND_LAST_PROP, _, SNDCHAN_STATIC, SNDLEVEL_NONE);
 		
+		float stunDuration = IsSeekingTime() ? ph_last_prop_stun_duration.FloatValue : 0.0;
+		
+		if (stunDuration > 0.0)
+			AddRoundTime(stunDuration);
+		
 		for (int other = 1; other <= MaxClients; other++)
 		{
-			if (IsClientInGame(other) && IsPlayerAlive(other))
+			if (other == client || !IsClientInGame(other) || !IsPlayerAlive(other))
+				continue;
+			
+			TFTeam team = TF2_GetClientTeam(other);
+			if (team == TFTeam_Hunters)
 			{
-				if (TF2_GetClientTeam(other) == TFTeam_Props && other != client)
-				{
-					if (ph_regenerate_last_prop.BoolValue)
-					{
-						PHPlayer(other).IsLastProp = true;
-						TF2_RegeneratePlayer(other);
-					}
-				}
-				else if (TF2_GetClientTeam(other) == TFTeam_Hunters)
-				{
-					TF2_AddCondition(other, TFCond_Jarated, 15.0);
-				}
+				if (stunDuration > 0.0)
+					TF2_StunPlayer(other, stunDuration, 1.0, TF_STUNFLAGS_LOSERSTATE);
+			}
+			else if (team == TFTeam_Props)
+			{
+				int maxHealth = PHPlayer(other).GetMaxHealth();
+				if (GetEntityHealth(other) < maxHealth)
+					SetEntityHealth(other, maxHealth);
+				
+				if (ph_last_prop_speed_boost.BoolValue)
+					TF2_AddCondition(other, TFCond_SpeedBuffAlly);
+				
+				PrintHintText(other, "%t", "PH_LastProp_Bonus");
 			}
 		}
 	}
+}
+
+static void ShowPropControls(int client)
+{
+	PHPlayer player = PHPlayer(client);
+	RoundState state = GameRules_GetRoundState();
+	
+	char controls[256];
+	SetGlobalTransTarget(client);
+	
+	if (player.IsInFreecam())
+	{
+		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_LeaveFreecam");
+	}
+	else if (player.PropLockEnabled)
+	{
+		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_UnlockProp");
+		
+		if (ph_prop_freecam_enabled.BoolValue)
+			AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_Freecam");
+	}
+	else
+	{
+		if (state != RoundState_TeamWin)
+			AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_SelectProp");
+		
+		if (state == RoundState_Stalemate)
+		{
+			if (ph_prop_proplock_enabled.BoolValue)
+				AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_LockProp");
+			
+			int maxDecoys = ph_prop_decoy_max.IntValue;
+			if (maxDecoys > 0)
+			{
+				int left = maxDecoys - player.GetDecoyCount();
+				float cooldown = player.NextDecoyTime - GetGameTime();
+				
+				if (left > 0 && cooldown > 0.0)
+					AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_DecoyCooldown", left, maxDecoys, RoundToCeil(cooldown));
+				else
+					AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_Decoy", left, maxDecoys);
+			}
+		}
+	}
+	
+	AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_Taunt");
+	
+	if (!player.IsInFreecam())
+		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_ThirdPerson");
+	
+	PrintKeyHintText(client, "%s", controls);
+}
+
+static void AppendControl(char[] controls, int maxlength, const char[] format, any ...)
+{
+	char control[128];
+	VFormat(control, sizeof(control), format, 4);
+	
+	if (controls[0])
+		StrCat(controls, maxlength, " ");
+	
+	StrCat(controls, maxlength, control);
 }
 
 static void ConVarQuery_StaticPropInfo(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue, any expectedValue)
@@ -1028,6 +1068,22 @@ static void Timer_CheckStaticPropInfo(Handle timer)
 	{
 		if (IsClientInGame(client) && !IsFakeClient(client) && TF2_GetClientTeam(client) == TFTeam_Hunters)
 			QueryClientConVar(client, "r_staticpropinfo", ConVarQuery_StaticPropInfo, 0);
+	}
+}
+
+static void Timer_UpdateProps(Handle timer)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Props)
+			continue;
+		
+		// Locked props are immune to damage, so don't let them stay in hurt triggers that turned on or moved
+		if (PHPlayer(client).PropLockEnabled && IsPlayerInHurtTrigger(client))
+			PHPlayer(client).TogglePropLock(false);
+		
+		if (!IsFakeClient(client))
+			ShowPropControls(client);
 	}
 }
 

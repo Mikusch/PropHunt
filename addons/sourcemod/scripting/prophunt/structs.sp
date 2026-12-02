@@ -111,7 +111,7 @@ enum struct PropConfig
 		
 		char pattern[256];
 		kv.GetString("model_pattern", pattern, sizeof(pattern));
-		if (pattern[0] != EOS)
+		if (pattern[0])
 		{
 			RegexError errcode;
 			char message[256];

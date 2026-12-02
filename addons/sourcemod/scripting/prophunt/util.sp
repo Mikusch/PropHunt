@@ -235,7 +235,7 @@ bool GetConfigByModel(const char[] model, PropConfig config)
 		if (g_PropConfigs.GetArray(i, config) > 0)
 		{
 			// Try to fetch config by exact match first
-			if (config.model[0] != EOS && StrEqual(config.model, model))
+			if (config.model[0] && StrEqual(config.model, model))
 				return true;
 			
 			// Then, try the regular expression
@@ -307,7 +307,7 @@ int GetEntitySkin(int entity)
 int CountCharInString(const char[] string, char letter)
 {
 	int i, count;
-	while (string[i] != EOS)
+	while (string[i])
 	{
 		if (string[i++] == letter)
 			count++;
@@ -360,6 +360,21 @@ void PrintKeyHintText(int client, const char[] format, any...)
 	EndMessage();
 }
 
+void AddRoundTime(float seconds)
+{
+	int timer = EntRefToEntIndex(g_RoundTimer);
+	if (timer == -1)
+		return;
+	
+	// AddTime does nothing during a stalemate, and SetTime is capped at the max length
+	int time = RoundToCeil(GetEntPropFloat(timer, Prop_Send, "m_flTimerEndTime") - GetGameTime() + seconds);
+	if (time > GetEntProp(timer, Prop_Send, "m_nTimerMaxLength"))
+		SetEntProp(timer, Prop_Send, "m_nTimerMaxLength", time);
+	
+	SetVariantInt(time);
+	AcceptEntityInput(timer, "SetTime");
+}
+
 void SetWinningTeam(TFTeam team)
 {
 	int round_win = CreateEntityByName("game_round_win");
@@ -390,35 +405,6 @@ bool IsSeekingTime()
 bool ShouldPlayerDealSelfDamage(int client)
 {
 	return TF2_GetClientTeam(client) == TFTeam_Hunters && IsSeekingTime();
-}
-
-void SetItemAlpha(int item, int alpha)
-{
-	// Hide the weapon
-	SetEntityRenderMode(item, RENDER_TRANSCOLOR);
-	SetEntityRenderColor(item, 255, 255, 255, alpha);
-	
-	// Hide extra wearables on the weapon
-	if (HasEntProp(item, Prop_Send, "m_hExtraWearable"))
-	{
-		int extraWearable = GetEntPropEnt(item, Prop_Send, "m_hExtraWearable");
-		if (extraWearable != -1)
-		{
-			SetEntityRenderMode(extraWearable, RENDER_TRANSCOLOR);
-			SetEntityRenderColor(extraWearable, 255, 255, 255, alpha);
-		}
-	}
-	
-	// Hide extra wearables on the viewmodel
-	if (HasEntProp(item, Prop_Send, "m_hExtraWearableViewModel"))
-	{
-		int extraWearable = GetEntPropEnt(item, Prop_Send, "m_hExtraWearableViewModel");
-		if (extraWearable != -1)
-		{
-			SetEntityRenderMode(extraWearable, RENDER_TRANSCOLOR);
-			SetEntityRenderColor(extraWearable, 255, 255, 255, alpha);
-		}
-	}
 }
 
 bool IsCTFBaseRocket(int entity)

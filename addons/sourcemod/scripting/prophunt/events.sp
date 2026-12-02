@@ -118,21 +118,13 @@ static void OnGameEvent_post_inventory_application(Event event, const char[] nam
 	if (client == 0)
 		return;
 
-	if (TF2_GetClientTeam(client) == TFTeam_Props && !PHPlayer(client).IsLastProp)
+	if (TF2_GetClientTeam(client) == TFTeam_Props)
 	{
 		// Fixes an exploit where you could keep your hunter weapons as a prop
 		TF2_RemoveAllWeapons(client);
 	}
 	else if (TF2_GetClientTeam(client) == TFTeam_Hunters)
 	{
-		// Quick and dirty way to restore alpha values from previous round
-		for (int slot = 0; slot <= 5; slot++)
-		{
-			int weapon = GetPlayerWeaponSlot(client, slot);
-			if (weapon != -1)
-				SetItemAlpha(weapon, 255);
-		}
-		
 		// Generate a Grappling Hook for the Hunters
 		Handle item = TF2Items_CreateItem(PRESERVE_ATTRIBUTES);
 		
@@ -178,9 +170,6 @@ static void OnGameEvent_teamplay_round_win(Event event, const char[] name, bool 
 		if (!IsClientInGame(client))
 			continue;
 		
-		// Reset this so no prop spawns with guns next round
-		PHPlayer(client).IsLastProp = false;
-		
 		if (TF2_GetClientTeam(client) == TFTeam_Props && IsPlayerAlive(client))
 		{
 			PHPlayer(client).TogglePropLock(false, false);
@@ -207,6 +196,7 @@ static void OnGameEvent_arena_round_start(Event event, const char[] name, bool d
 		
 		if (DispatchSpawn(timer))
 		{
+			g_RoundTimer = EntIndexToEntRef(timer);
 			AcceptEntityInput(timer, "Enable");
 			
 			PSM_HookSingleEntityOutput(timer, "OnSetupFinished", EntityOutput_OnSetupFinished, true);
@@ -358,7 +348,7 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 	char relayName[64];
 	ph_relay_name.GetString(relayName, sizeof(relayName));
 	
-	if (relayName[0] != EOS)
+	if (relayName[0])
 	{
 		int relay = -1;
 		while ((relay = FindEntityByClassname(relay, "logic_relay")) != -1)

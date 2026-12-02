@@ -108,7 +108,7 @@ static Action ConCmd_SetModel(int client, int args)
 	
 	for (int i = 0; i < target_count; i++)
 	{
-		if (model[0] != EOS)
+		if (model[0])
 			SetCustomModel(target_list[i], model, Prop_None, -1);
 		else
 			ClearCustomModel(target_list[i], true);
