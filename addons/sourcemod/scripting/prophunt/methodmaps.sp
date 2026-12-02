@@ -306,7 +306,7 @@ methodmap PHPlayer
 
 	public void Taunt()
 	{
-		if (!IsPlayerAlive(this.entindex))
+		if (!IsPlayerAlive(this.entindex) || TF2_GetClientTeam(this.entindex) != TFTeam_Props)
 			return;
 		
 		if (GetGameTime() < this.NextTauntTime)
@@ -318,8 +318,7 @@ methodmap PHPlayer
 		int channel = SNDCHAN_STATIC, level = SNDLEVEL_NORMAL, pitch = SNDPITCH_NORMAL;
 		float volume = SNDVOL_NORMAL;
 		
-		// Only props have taunt sounds by default, but subplugins can override this
-		if (TF2_GetClientTeam(this.entindex) == TFTeam_Props && GetGameSoundParams(TAUNT_SOUND, channel, level, volume, pitch, sample, sizeof(sample), source))
+		if (GetGameSoundParams(TAUNT_SOUND, channel, level, volume, pitch, sample, sizeof(sample), source))
 		{
 			// Shift the pitch a little so repeated taunts don't all sound the same
 			pitch += GetRandomInt(-10, 10);

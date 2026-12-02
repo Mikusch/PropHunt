@@ -26,7 +26,6 @@ void Console_Init()
 	RegAdminCmd("sm_reloadconfigs", ConCmd_ReloadConfigs, ADMFLAG_CONFIG);
 	
 	PSM_AddCommandListener(CommandListener_Build, "build");
-	PSM_AddCommandListener(CommandListener_TauntReleased, "-taunt");
 	PSM_AddCommandListener(CommandListener_BlockInFreecam, "voicemenu");
 	PSM_AddCommandListener(CommandListener_BlockInFreecam, "taunt");
 	PSM_AddCommandListener(CommandListener_BlockInFreecam, "weapon_taunt");
@@ -205,15 +204,6 @@ static Action CommandListener_Build(int client, const char[] command, int argc)
 		return Plugin_Handled;
 	}
 	
-	return Plugin_Continue;
-}
-
-static Action CommandListener_TauntReleased(int client, const char[] command, int argc)
-{
-	// The client only sends the taunt command with a weapon out, but the key release always reaches the server
-	if (client != 0 && IsClientInGame(client))
-		PHPlayer(client).Taunt();
-
 	return Plugin_Continue;
 }
 

@@ -264,6 +264,20 @@ public void OnClientDisconnect(int client)
 	SelfDamage_OnClientDisconnect(client);
 }
 
+public Action OnClientCommandKeyValues(int client, KeyValues kv)
+{
+	if (!PSM_IsEnabled() || !IsClientInGame(client))
+		return Plugin_Continue;
+	
+	char command[64];
+	kv.GetSectionName(command, sizeof(command));
+	
+	if (StrEqual(command, "+inspect_server"))
+		PHPlayer(client).Taunt();
+	
+	return Plugin_Continue;
+}
+
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
 {
 	if (!PSM_IsEnabled())

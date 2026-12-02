@@ -201,13 +201,13 @@
 	
 	"PH_PropControls_Taunt"
 	{
-		"en"		"%%+taunt%% TAUNT"
+		"en"		"%%+inspect%% TAUNT"
 	}
 	
 	"PH_PropControls_TauntCooldown"
 	{
 		"#format"	"{1:.1f}"
-		"en"		"%%+taunt%% TAUNT ({1}s)"
+		"en"		"%%+inspect%% TAUNT ({1}s)"
 	}
 	
 	"PH_PropControls_ThirdPerson"
