@@ -70,7 +70,6 @@ void ConVars_Init()
 	PSM_AddEnforcedConVar("tf_weapon_criticals", "0");
 	PSM_AddEnforcedConVar("mp_show_voice_icons", "0");
 	PSM_AddEnforcedConVar("mp_forcecamera", "1");
-	PSM_AddEnforcedConVar("sv_noclipspeed", "1");
 }
 
 static void ConVarChanged_PropFreecamEnabled(ConVar convar, const char[] oldValue, const char[] newValue)
