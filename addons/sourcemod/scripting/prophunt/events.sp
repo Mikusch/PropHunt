@@ -48,12 +48,6 @@ static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBr
 		PSM_CreateTimer(0.1, Timer_PropPostSpawn, GetClientSerial(client));
 	}
 
-	// Prevent Spy from using TargetID to find props
-	if (team == TFTeam_Hunters && TF2_GetPlayerClass(client) == TFClass_Spy)
-		SetEntProp(client, Prop_Send, "m_iHideHUD", GetEntProp(client, Prop_Send, "m_iHideHUD") | HIDEHUD_TARGET_ID);
-	else
-		SetEntProp(client, Prop_Send, "m_iHideHUD", GetEntProp(client, Prop_Send, "m_iHideHUD") & ~HIDEHUD_TARGET_ID);
-
 	SetEntityGravity(client, ph_gravity_modifier.FloatValue);
 }
 

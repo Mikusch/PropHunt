@@ -73,20 +73,6 @@
 				"linux64"	"@_ZN12CTFSpellBook12CastSelfHealEP9CTFPlayer"
 				"windows64"	"\x40\x55\x41\x56\x41\x57\x48\x8D\xAC\x24\x2A\x2A\x2A\x2A\x48\x81\xEC\x2A\x2A\x2A\x2A\x8B\x81\x2A\x2A\x2A\x2A\x4C\x8B\xF1\xC1\xE8\x0B\x44\x0F\x29\xB4\x24\x2A\x2A\x2A\x2A\xA8\x01"
 			}
-			"AI_CriteriaSet::FindCriterionIndex"
-			{
-				"linux"		"@_ZNK14AI_CriteriaSet18FindCriterionIndexEPKc"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x56\x57\xFF\x75\x08\x8B\xF9\xC7\x45\x2A\x00\x00\x00\x00\x8D\x4D\x2A\xC6\x45\x2A\x00\xE8\x2A\x2A\x2A\x2A\x0F\xB7\x77\x2A\x66\x8B\x45\x2A"
-				"linux64"	"@_ZNK14AI_CriteriaSet18FindCriterionIndexEPKc"
-				"windows64"	"\x48\x8B\xC4\x48\x89\x58\x18\x48\x89\x68\x20\x57\x48\x83\xEC\x2A\x48\x8B\xF9\xC7\x40\x2A\x00\x00\x00\x00\x48\x8D\x48\x08"
-			}
-			"AI_CriteriaSet::RemoveCriteria"
-			{
-				"linux"		"@_ZN14AI_CriteriaSet14RemoveCriteriaEPKc"
-				"windows"	"\x55\x8B\xEC\x56\xFF\x75\x08\x8B\xF1\xE8\x2A\x2A\x2A\x2A\x83\xF8\xFF\x74\x2A\x57"
-				"linux64"	"@_ZN14AI_CriteriaSet14RemoveCriteriaEPKc"
-				"windows64"	"\x48\x89\x5C\x24\x08\x57\x48\x83\xEC\x2A\x48\x8B\xF9\xE8\x2A\x2A\x2A\x2A\x8B\xD8\x83\xF8\xFF\x74\x2A\x66\x83\xFB\xFF\x74\x2A"
-			}
 			"CTFPistol_ScoutPrimary::Push"
 			{
 				"linux"		"@_ZN22CTFPistol_ScoutPrimary4PushEv"
@@ -124,13 +110,6 @@
 				"windows"	"66"
 				"linux64"	"67"
 				"windows64"	"66"
-			}
-			"CBaseEntity::ModifyOrAppendCriteria"
-			{
-				"linux"		"125"
-				"windows"	"124"
-				"linux64"	"125"
-				"windows64"	"124"
 			}
 			"CBaseEntity::GetDamage"
 			{
@@ -328,20 +307,6 @@
 					"bitsDamageType"
 					{
 						"type"	"int"
-					}
-				}
-			}
-			"CBaseEntity::ModifyOrAppendCriteria"
-			{
-				"offset"	"CBaseEntity::ModifyOrAppendCriteria"
-				"hooktype"	"entity"
-				"return"	"void"
-				"this"		"entity"
-				"arguments"
-				{
-					"criteriaSet"
-					{
-						"type"	"objectptr"
 					}
 				}
 			}

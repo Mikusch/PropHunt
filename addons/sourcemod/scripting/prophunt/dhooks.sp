@@ -21,7 +21,6 @@
 static DynamicHook g_CBaseEntity_ShouldCollide;
 static DynamicHook g_CBaseEntity_Spawn;
 static DynamicHook g_CBaseEntity_TakeHealth;
-static DynamicHook g_CBaseEntity_ModifyOrAppendCriteria;
 static DynamicHook g_CTFScatterGun_HasKnockback;
 static DynamicHook g_CTFWeaponBaseGun_FireProjectile;
 static DynamicHook g_CTFWeaponBaseMelee_Smack;
@@ -38,7 +37,6 @@ void DHooks_Init()
 	g_CBaseEntity_ShouldCollide = PSM_AddDynamicHookFromConf("CBaseEntity::ShouldCollide", .required = false);
 	g_CBaseEntity_Spawn = PSM_AddDynamicHookFromConf("CBaseEntity::Spawn", .required = false);
 	g_CBaseEntity_TakeHealth = PSM_AddDynamicHookFromConf("CBaseEntity::TakeHealth", .required = false);
-	g_CBaseEntity_ModifyOrAppendCriteria = PSM_AddDynamicHookFromConf("CBaseEntity::ModifyOrAppendCriteria", .required = false);
 	g_CTFScatterGun_HasKnockback = PSM_AddDynamicHookFromConf("CTFScatterGun::HasKnockback", .required = false);
 	g_CTFWeaponBaseGun_FireProjectile = PSM_AddDynamicHookFromConf("CTFWeaponBaseGun::FireProjectile", .required = false);
 	g_CTFWeaponBaseMelee_Smack = PSM_AddDynamicHookFromConf("CTFWeaponBaseMelee::Smack", .required = false);
@@ -51,7 +49,6 @@ void DHooks_OnEntityCreated(int entity, const char[] classname)
 	{
 		PSM_DHookEntity(g_CBaseEntity_Spawn, Hook_Pre, entity, CTFPlayer_Spawn_Pre);
 		PSM_DHookEntity(g_CBaseEntity_TakeHealth, Hook_Pre, entity, CTFPlayer_TakeHealth_Pre);
-		PSM_DHookEntity(g_CBaseEntity_ModifyOrAppendCriteria, Hook_Post, entity, CTFPlayer_ModifyOrAppendCriteria_Post);
 	}
 	else if (IsCTFWeaponBaseGun(entity))
 	{
@@ -259,23 +256,6 @@ static MRESReturn CTFPlayer_TakeHealth_Pre(int entity, DHookReturn ret, DHookPar
 		
 		params.Set(1, health * ph_healing_modifier.FloatValue);
 		return MRES_ChangedHandled;
-	}
-	
-	return MRES_Ignored;
-}
-
-static MRESReturn CTFPlayer_ModifyOrAppendCriteria_Post(int player, DHookParam params)
-{
-	if (TF2_GetClientTeam(player) == TFTeam_Hunters)
-	{
-		Address criteriaSet = params.GetAddress(1);
-		
-		if (SDKCall_AI_CriteriaSet_FindCriterionIndex(criteriaSet, "crosshair_enemy") == -1)
-			return MRES_Ignored;
-		
-		// Prevent Hunters from revealing props using voice lines
-		SDKCall_AI_CriteriaSet_RemoveCriteria(criteriaSet, "crosshair_on");
-		SDKCall_AI_CriteriaSet_RemoveCriteria(criteriaSet, "crosshair_enemy");
 	}
 	
 	return MRES_Ignored;

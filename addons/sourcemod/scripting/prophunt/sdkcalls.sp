@@ -19,8 +19,6 @@
 #pragma newdecls required
 
 static Handle g_CTFSpellBook_CastSelfHeal;
-static Handle g_AI_CriteriaSet_FindCriterionIndex;
-static Handle g_AI_CriteriaSet_RemoveCriteria;
 static Handle g_CTeamplayRules_SetSwitchTeams;
 static Handle g_CBaseEntity_GetDamage;
 static Handle g_CBaseEntity_WorldSpaceCenter;
@@ -29,8 +27,6 @@ static Handle g_CTFWeaponBaseGun_GetProjectileDamage;
 void SDKCalls_Init(GameData gamedata)
 {
 	g_CTFSpellBook_CastSelfHeal = PrepSDKCall_CTFSpellBook_CastSelfHeal(gamedata);
-	g_AI_CriteriaSet_FindCriterionIndex = PrepSDKCall_AI_CriteriaSet_FindCriterionIndex(gamedata);
-	g_AI_CriteriaSet_RemoveCriteria = PrepSDKCall_AI_CriteriaSet_RemoveCriteria(gamedata);
 	g_CTeamplayRules_SetSwitchTeams = PrepSDKCall_CTeamplayRules_SetSwitchTeams(gamedata);
 	g_CBaseEntity_GetDamage = PrepSDKCall_CBaseEntity_GetDamage(gamedata);
 	g_CBaseEntity_WorldSpaceCenter = PrepSDKCall_CBaseEntity_WorldSpaceCenter(gamedata);
@@ -47,33 +43,6 @@ static Handle PrepSDKCall_CTFSpellBook_CastSelfHeal(GameData gamedata)
 	Handle call = EndPrepSDKCall();
 	if (!call)
 		LogError("Failed to create SDKCall: CTFSpellBook::CastSelfHeal");
-	
-	return call;
-}
-
-static Handle PrepSDKCall_AI_CriteriaSet_FindCriterionIndex(GameData gamedata)
-{
-	StartPrepSDKCall(SDKCall_Raw);
-	PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "AI_CriteriaSet::FindCriterionIndex");
-	PrepSDKCall_AddParameter(SDKType_String, SDKPass_Pointer);
-	PrepSDKCall_SetReturnInfo(SDKType_PlainOldData, SDKPass_Plain);
-	
-	Handle call = EndPrepSDKCall();
-	if (!call)
-		LogError("Failed to create SDKCall: AI_CriteriaSet::FindCriterionIndex");
-	
-	return call;
-}
-
-static Handle PrepSDKCall_AI_CriteriaSet_RemoveCriteria(GameData gamedata)
-{
-	StartPrepSDKCall(SDKCall_Raw);
-	PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "AI_CriteriaSet::RemoveCriteria");
-	PrepSDKCall_AddParameter(SDKType_String, SDKPass_Pointer);
-	
-	Handle call = EndPrepSDKCall();
-	if (!call)
-		LogError("Failed to create SDKCall: AI_CriteriaSet::RemoveCriteria");
 	
 	return call;
 }
@@ -133,17 +102,6 @@ static Handle PrepSDKCall_CTFWeaponBaseGun_GetProjectileDamage(GameData gamedata
 bool SDKCall_CTFSpellBook_CastSelfHeal(int player)
 {
 	return g_CTFSpellBook_CastSelfHeal ? SDKCall(g_CTFSpellBook_CastSelfHeal, player) : false;
-}
-
-int SDKCall_AI_CriteriaSet_FindCriterionIndex(Address criteriaSet, const char[] criteria)
-{
-	return g_AI_CriteriaSet_FindCriterionIndex ? SDKCall(g_AI_CriteriaSet_FindCriterionIndex, criteriaSet, criteria) : -1;
-}
-
-void SDKCall_AI_CriteriaSet_RemoveCriteria(Address criteriaSet, const char[] criteria)
-{
-	if (g_AI_CriteriaSet_RemoveCriteria)
-		SDKCall(g_AI_CriteriaSet_RemoveCriteria, criteriaSet, criteria);
 }
 
 void SDKCall_CTeamplayRules_SetSwitchTeams(bool shouldSwitch)
