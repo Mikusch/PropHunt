@@ -1,61 +1,35 @@
-/*
- * Copyright (C) 2025  Mikusch
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 #pragma semicolon 1
 #pragma newdecls required
 
-static DynamicHook g_CBaseEntity_ShouldCollide;
-static DynamicHook g_CBaseEntity_Spawn;
 static DynamicHook g_CBaseEntity_TakeHealth;
-static DynamicHook g_CTFScatterGun_HasKnockback;
 static DynamicHook g_CTFWeaponBaseGun_FireProjectile;
 static DynamicHook g_CTFWeaponBaseMelee_Smack;
 static DynamicHook g_CTFWeaponBaseGrenadeProj_Explode;
 
+static float g_HealingRemainder[MAXPLAYERS + 1];
+
 void DHooks_Init()
 {
-	PSM_AddDynamicDetourFromConf("CTFPlayer::GetMaxHealthForBuffing", _, CTFPlayer_GetMaxHealthForBuffing_Post, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFProjectile_GrapplingHook::HookTarget", CTFProjectile_GrapplingHook_HookTarget_Pre, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPlayerShared::Heal", CTFPlayerShared_Heal_Pre, _, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPistol_ScoutPrimary::Push", CTFPistol_ScoutPrimary_Push_Pre, CTFPistol_ScoutPrimary_Push_Post, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPlayer::TeamFortress_CalculateMaxSpeed", _, CTFPlayer_TeamFortress_CalculateMaxSpeed_Post, .required = false);
 
-	g_CBaseEntity_ShouldCollide = PSM_AddDynamicHookFromConf("CBaseEntity::ShouldCollide", .required = false);
-	g_CBaseEntity_Spawn = PSM_AddDynamicHookFromConf("CBaseEntity::Spawn", .required = false);
 	g_CBaseEntity_TakeHealth = PSM_AddDynamicHookFromConf("CBaseEntity::TakeHealth", .required = false);
-	g_CTFScatterGun_HasKnockback = PSM_AddDynamicHookFromConf("CTFScatterGun::HasKnockback", .required = false);
 	g_CTFWeaponBaseGun_FireProjectile = PSM_AddDynamicHookFromConf("CTFWeaponBaseGun::FireProjectile", .required = false);
 	g_CTFWeaponBaseMelee_Smack = PSM_AddDynamicHookFromConf("CTFWeaponBaseMelee::Smack", .required = false);
 	g_CTFWeaponBaseGrenadeProj_Explode = PSM_AddDynamicHookFromConf("CTFWeaponBaseGrenadeProj::Explode", .required = false);
 }
 
-void DHooks_OnEntityCreated(int entity, const char[] classname)
+void DHooks_OnEntityCreated(int entity)
 {
 	if (IsEntityClient(entity))
 	{
-		PSM_DHookEntity(g_CBaseEntity_Spawn, Hook_Pre, entity, CTFPlayer_Spawn_Pre);
 		PSM_DHookEntity(g_CBaseEntity_TakeHealth, Hook_Pre, entity, CTFPlayer_TakeHealth_Pre);
 	}
 	else if (IsCTFWeaponBaseGun(entity))
 	{
 		PSM_DHookEntity(g_CTFWeaponBaseGun_FireProjectile, Hook_Post, entity, CTFWeaponBaseGun_FireProjectile_Post);
-
-		if (StrEqual(classname, "tf_weapon_scattergun"))
-			PSM_DHookEntity(g_CTFScatterGun_HasKnockback, Hook_Post, entity, CTFScatterGun_HasKnockback_Post);
 	}
 	else if (IsCTFWeaponBaseMelee(entity))
 	{
@@ -69,111 +43,6 @@ void DHooks_OnEntityCreated(int entity, const char[] classname)
 	}
 }
 
-void DHooks_HookFakeProp(int entity)
-{
-	PSM_DHookEntity(g_CBaseEntity_ShouldCollide, Hook_Pre, entity, CFakeProp_ShouldCollide_Pre);
-}
-
-static MRESReturn CFakeProp_ShouldCollide_Pre(int entity, DHookReturn ret, DHookParam params)
-{
-	if (params.Get(1) == view_as<int>(COLLISION_GROUP_PLAYER_MOVEMENT) && tf_avoidteammates.BoolValue)
-	{
-		int teamContents = GetEntProp(entity, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Red) ? CONTENTS_TEAM1 : CONTENTS_TEAM2;
-		if (!(params.Get(2) & teamContents))
-		{
-			ret.Value = false;
-			return MRES_Supercede;
-		}
-	}
-
-	return MRES_Ignored;
-}
-
-static MRESReturn CTFPlayer_GetMaxHealthForBuffing_Post(int player, DHookReturn ret)
-{
-	if (TF2_GetClientTeam(player) == TFTeam_Props)
-	{
-		int maxHealth;
-		float mins[3], maxs[3];
-		
-		// Determine health based on prop bounding box size
-		switch (PHPlayer(player).PropType)
-		{
-			case Prop_Static:
-			{
-				// Check if the config wants to override the health
-				char model[PLATFORM_MAX_PATH];
-				PropConfig config;
-				if (StaticProp_GetModelName(PHPlayer(player).PropIndex, model, sizeof(model)) && GetConfigByModel(model, config) && config.health > 0)
-					maxHealth = config.health;
-				else if (StaticProp_GetOBBBounds(PHPlayer(player).PropIndex, mins, maxs))
-					maxHealth = RoundToCeil(GetVectorDistance(mins, maxs));
-			}
-			case Prop_Entity:
-			{
-				int entity = EntRefToEntIndex(PHPlayer(player).PropIndex);
-				if (entity != -1)
-				{
-					// Check if the config wants to override the health
-					char model[PLATFORM_MAX_PATH];
-					PropConfig config;
-					if (GetEntPropString(entity, Prop_Data, "m_ModelName", model, sizeof(model)) > 0 && GetConfigByModel(model, config) && config.health > 0)
-					{
-						maxHealth = config.health;
-					}
-					else
-					{
-						if (IsEntityClient(entity) && IsClientInGame(entity) && TF2_GetClientTeam(entity) == TFTeam_Hunters)
-						{
-							maxHealth = GetPlayerMaxHealth(entity);
-						}
-						else if (!IsEntityClient(entity) && HasEntProp(entity, Prop_Data, "m_iMaxHealth") && GetEntProp(entity, Prop_Data, "m_iMaxHealth") > 1)
-						{
-							maxHealth = GetEntProp(entity, Prop_Data, "m_iMaxHealth");
-						}
-						else
-						{
-							GetEntPropVector(entity, Prop_Data, "m_vecMins", mins);
-							GetEntPropVector(entity, Prop_Data, "m_vecMaxs", maxs);
-							maxHealth = RoundToCeil(GetVectorDistance(mins, maxs));
-						}
-					}
-				}
-				else
-				{
-					// Prop we disguised as is now invalid, don't update max health until we redisguise
-					maxHealth = GetPlayerMaxHealth(player);
-				}
-			}
-			default:
-			{
-				// Use class default health if we are not a prop
-				return MRES_Ignored;
-			}
-		}
-		
-		// Clamp the health to avoid unkillable props
-		if (ph_prop_max_health.IntValue > 0)
-			maxHealth = Min(maxHealth, ph_prop_max_health.IntValue);
-		
-		// Keep the ratio of health to max health the same when the player switches props
-		// e.g. switching from a 200/250 health prop to a 20/25 health prop
-		int oldMaxHealth = PHPlayer(player).OldMaxHealth;
-		if (oldMaxHealth != maxHealth)
-		{
-			float mult = oldMaxHealth != 0 ? float(GetEntProp(player, Prop_Data, "m_iHealth")) / float(oldMaxHealth) : 1.0;
-			SetEntityHealth(player, RoundToNearest(maxHealth * mult));
-		}
-		
-		PHPlayer(player).OldMaxHealth = maxHealth;
-		
-		ret.Value = maxHealth;
-		return MRES_Supercede;
-	}
-	
-	return MRES_Ignored;
-}
-
 static MRESReturn CTFProjectile_GrapplingHook_HookTarget_Pre(int projectile, DHookParam params)
 {
 	int owner = GetEntPropEnt(projectile, Prop_Send, "m_hOwnerEntity");
@@ -184,7 +53,7 @@ static MRESReturn CTFProjectile_GrapplingHook_HookTarget_Pre(int projectile, DHo
 		if (!params.IsNull(1))
 		{
 			int other = params.Get(1);
-			if ((IsEntityClient(other) && TF2_GetClientTeam(other) == TFTeam_Props) || IsFakeProp(other) || IsDecoy(other))
+			if ((IsEntityClient(other) && TF2_GetClientTeam(other) == TFTeam_Props) || IsLockedProp(other) || IsDecoy(other))
 				return MRES_Supercede;
 		}
 	}
@@ -235,42 +104,22 @@ static MRESReturn CTFPlayer_TeamFortress_CalculateMaxSpeed_Post(int client, DHoo
 	return MRES_Ignored;
 }
 
-static MRESReturn CTFPlayer_Spawn_Pre(int player)
+static MRESReturn CTFPlayer_TakeHealth_Pre(int player, DHookReturn ret, DHookParam params)
 {
-	// This needs to happen before the first call to CTFPlayer::GetMaxHealthForBuffing
-	ClearCustomModel(player);
-	PHPlayer(player).OldMaxHealth = 0;
+	// CTFPlayerShared::Heal is already reduced and passes both flags
+	int flags = params.Get(2);
+	if (g_InHealthKitTouch || (flags & (DMG_IGNORE_MAXHEALTH | DMG_IGNORE_DEBUFFS)) == (DMG_IGNORE_MAXHEALTH | DMG_IGNORE_DEBUFFS))
+		return MRES_Ignored;
 	
-	if (TF2_GetClientTeam(player) == TFTeam_Props)
-		TF2_SetPlayerClass(player, TFClass_Scout, _, false);
+	// Health is an integer, so keep the fraction for the next heal
+	float health = params.Get(1);
+	health = health * ph_healing_modifier.FloatValue + g_HealingRemainder[player];
 	
-	return MRES_Ignored;
-}
-
-static MRESReturn CTFPlayer_TakeHealth_Pre(int entity, DHookReturn ret, DHookParam params)
-{
-	// Make sure we don't reduce healing induced by CTFPlayerShared::Heal since we already handle that above
-	if (!g_InHealthKitTouch && !TF2_IsPlayerInCondition(entity, TFCond_Healing))
-	{
-		float health = params.Get(1);
-		
-		params.Set(1, health * ph_healing_modifier.FloatValue);
-		return MRES_ChangedHandled;
-	}
+	float wholeHealth = float(RoundToFloor(health));
+	g_HealingRemainder[player] = health - wholeHealth;
 	
-	return MRES_Ignored;
-}
-
-static MRESReturn CTFScatterGun_HasKnockback_Post(int scattergun, DHookReturn ret)
-{
-	// Disables the Force-A-Nature knockback during setup
-	if (g_InSetup)
-	{
-		ret.Value = false;
-		return MRES_Supercede;
-	}
-	
-	return MRES_Ignored;
+	params.Set(1, wholeHealth);
+	return MRES_ChangedHandled;
 }
 
 static MRESReturn CTFWeaponBaseGun_FireProjectile_Post(int weapon, DHookReturn ret, DHookParam params)

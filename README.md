@@ -23,12 +23,12 @@ AlliedModders forum thread: https://forums.alliedmods.net/showthread.php?p=27712
 ## Requirements
 
 * SourceMod 1.12+
-* [StaticProps](https://github.com/sigsegv-mvm/StaticProps)
+* [StaticProps](https://github.com/Mikusch/StaticProps)
 * [TF2 Items](https://github.com/asherkin/TF2Items)
 * [TF2 Econ Data](https://github.com/nosoop/SM-TFEconData)
 * [TF2 Attributes](https://github.com/FlaminSarge/tf2attributes)
 * [SafeProxy](https://github.com/Mikusch/safeproxy)
-* [TF2 Utils](https://github.com/nosoop/SM-TFUtils)
+* [Plugin State Manager](https://github.com/Mikusch/PluginStateManager) (compile only)
 * [More Colors](https://github.com/DoctorMcKay/sourcemod-plugins/blob/master/scripting/include/morecolors.inc) (compile only)
 
 ## Special Thanks

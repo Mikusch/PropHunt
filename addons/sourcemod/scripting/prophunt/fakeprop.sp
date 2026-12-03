@@ -1,3 +1,6 @@
+#pragma semicolon 1
+#pragma newdecls required
+
 methodmap CFakeProp
 {
 	public CFakeProp(int entity)
@@ -20,7 +23,7 @@ methodmap CFakeProp
 
 	public void UpdateCollisionGroup(int client, TFTeam team)
 	{
-		if (!IsClientInGame(client) || IsFakeClient(client))
+		if (!IsClientInGame(client))
 			return;
 
 		// Teammates walk through fake props on the server, so their clients must not predict them as solid, but bullets still hit them
@@ -32,7 +35,7 @@ methodmap CFakeProp
 
 	public void UpdateTransmit(int client, TFTeam team)
 	{
-		if (!IsClientInGame(client) || IsFakeClient(client))
+		if (!IsClientInGame(client))
 			return;
 
 		if (team == TFTeam_Props || team == TFTeam_Spectator)
@@ -63,18 +66,23 @@ methodmap CFakeProp
 			SetEdictFlags(glow, (GetEdictFlags(glow) & ~(FL_EDICT_ALWAYS | FL_EDICT_DONTSEND)) | FL_EDICT_PVSCHECK);
 
 			SafeProxy_SetPropCallback(glow, "m_bDisabled", SafeProxyCallback_LockedPropGlowDisabled);
-
-			if (!IsFakeClient(owner))
-				SafeProxy_SetPropColor(glow, "m_glowColor", FREECAM_GLOW_COLOR, owner);
+			SafeProxy_SetPropColor(glow, "m_glowColor", FREECAM_GLOW_COLOR, owner);
 		}
 
 		SafeProxy_SetPropBitsCallback(this.index, "m_fEffects", SafeProxyCallback_LockedPropEffects, EF_NODRAW);
+		PSM_SDKHook(this.index, SDKHook_OnTakeDamage, LockedProp_OnTakeDamage);
 
 		for (int client = 1; client <= MaxClients; client++)
 		{
 			if (IsClientInGame(client))
 				this.UpdateTransmit(client, TF2_GetClientTeam(client));
 		}
+	}
+
+	public void SetupDecoy()
+	{
+		g_Decoys.Push(EntIndexToEntRef(this.index));
+		PSM_SDKHook(this.index, SDKHook_OnTakeDamage, Decoy_OnTakeDamage);
 	}
 
 	public static CFakeProp CreateFromPlayer(PHPlayer player)
@@ -103,11 +111,11 @@ methodmap CFakeProp
 		{
 			int entity = prop.index;
 
-			// Don't spawn it, CTFBaseBoss::Spawn would make it an active boss and a moving NextBot
+			// Don't spawn it, CTFBaseBoss::Spawn would make it an active boss
 			DispatchKeyValueVector(entity, "origin", origin);
 			DispatchKeyValueVector(entity, "angles", angles);
 			DispatchKeyValueInt(entity, "body", GetEntProp(player.entindex, Prop_Send, "m_nBody"));
-			DispatchKeyValueInt(entity, "skin", player.GetEffectiveSkin());
+			DispatchKeyValueInt(entity, "skin", GetEntitySkin(player.entindex));
 			DispatchKeyValueInt(entity, "solid", view_as<int>(solid));
 			DispatchKeyValueInt(entity, "disableshadows", 1);
 			DispatchKeyValueFloat(entity, "playbackrate", GetEntPropFloat(player.entindex, Prop_Send, "m_flPlaybackRate"));
@@ -124,13 +132,15 @@ methodmap CFakeProp
 			// Flames and grenades ignore entities in COLLISION_GROUP_NONE, so treat it like a player
 			SetEntityCollisionGroup(entity, view_as<int>(COLLISION_GROUP_PLAYER));
 
+			// SetModel resets the sequence
 			SetEntityModel(entity, model);
-			SetEntProp(entity, Prop_Send, "m_nSequence", GetEntProp(player.entindex, Prop_Send, "m_nSequence"));	// must be AFTER SetModel!
+			SetEntProp(entity, Prop_Send, "m_nSequence", GetEntProp(player.entindex, Prop_Send, "m_nSequence"));
 
 			// base_boss is always sent to every client, but hunters should only receive it nearby
 			SetEdictFlags(entity, (GetEdictFlags(entity) & ~FL_EDICT_ALWAYS) | FL_EDICT_PVSCHECK);
 
-			DHooks_HookFakeProp(entity);
+			PSM_SDKHook(entity, SDKHook_ShouldCollide, CFakeProp_ShouldCollide);
+			PSM_SDKHook(entity, SDKHook_TraceAttack, CFakeProp_TraceAttack);
 
 			for (int client = 1; client <= MaxClients; client++)
 			{
@@ -197,4 +207,130 @@ static Action SafeProxyCallback_LockedPropEffects(int entity, const char[] prop,
 
 	value |= EF_NODRAW;
 	return Plugin_Changed;
+}
+
+bool IsLockedProp(int entity)
+{
+	if (entity <= MaxClients || !IsValidEntity(entity))
+		return false;
+
+	int owner = GetEntPropEnt(entity, Prop_Data, "m_hOwnerEntity");
+	return IsEntityClient(owner) && PHPlayer(owner).LockedProp.index == entity;
+}
+
+bool IsDecoy(int entity)
+{
+	if (entity <= MaxClients || !IsValidEntity(entity))
+		return false;
+
+	return g_Decoys.FindValue(EntIndexToEntRef(entity)) != -1;
+}
+
+void DestroyAllDecoys()
+{
+	while (g_Decoys.Length > 0)
+	{
+		int decoy = EntRefToEntIndex(g_Decoys.Get(0));
+		g_Decoys.Erase(0);
+
+		if (decoy != -1)
+			CFakeProp(decoy).Destroy();
+	}
+}
+
+static bool CFakeProp_ShouldCollide(int entity, int collisionGroup, int contentsMask, bool originalResult)
+{
+	if (collisionGroup == view_as<int>(COLLISION_GROUP_PLAYER_MOVEMENT) && tf_avoidteammates.BoolValue)
+	{
+		int teamContents = GetEntProp(entity, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Red) ? CONTENTS_TEAM1 : CONTENTS_TEAM2;
+		if (!(contentsMask & teamContents))
+			return false;
+	}
+
+	return originalResult;
+}
+
+static Action CFakeProp_TraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
+{
+	SelfDamage_OnTraceAttack(victim, attacker);
+	return Plugin_Continue;
+}
+
+static Action LockedProp_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	static bool s_inForwardedDamage;
+
+	// base_boss must not run its own damage logic
+	if (s_inForwardedDamage || !IsLockedProp(victim))
+		return Plugin_Handled;
+
+	int owner = GetEntPropEnt(victim, Prop_Send, "m_hOwnerEntity");
+	if (!IsClientInGame(owner) || !IsPlayerAlive(owner) || TF2_GetClientTeam(owner) != TFTeam_Props || !PHPlayer(owner).PropLockEnabled)
+		return Plugin_Handled;
+
+	if (inflictor == -1)
+		inflictor = attacker != -1 ? attacker : 0;
+
+	// Don't bypass hooks, CTFPlayer_OnTakeDamage has to let the damage through
+	s_inForwardedDamage = true;
+	SDKHooks_TakeDamage(owner, inflictor, attacker, damage, damagetype, weapon, damageForce, damagePosition, false);
+	s_inForwardedDamage = false;
+
+	return Plugin_Handled;
+}
+
+static Action Decoy_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	// base_boss must not run its own damage logic
+	if (!IsDecoy(victim) || !IsEntityClient(attacker) || TF2_GetClientTeam(attacker) != TFTeam_Hunters || GameRules_GetProp("m_bTruceActive"))
+		return Plugin_Handled;
+
+	SelfDamage_OnPropDamaged(attacker, inflictor, weapon);
+
+	int amount = RoundToFloor(damage);
+	if (amount <= 0)
+		return Plugin_Handled;
+
+	int health = GetEntProp(victim, Prop_Data, "m_iHealth") - amount;
+	SetEntProp(victim, Prop_Data, "m_iHealth", health);
+
+	// Show damage numbers and hit sounds like on a real prop
+	Event event = CreateEvent("npc_hurt");
+	if (event)
+	{
+		event.SetInt("entindex", victim);
+		event.SetInt("health", Max(health, 0));
+		event.SetInt("damageamount", amount);
+		event.SetBool("crit", (damagetype & DMG_CRIT) != 0);
+		event.SetInt("attacker_player", GetClientUserId(attacker));
+		event.Fire();
+	}
+
+	if (health <= 0)
+		BreakDecoy(victim, attacker);
+
+	return Plugin_Handled;
+}
+
+static void BreakDecoy(int decoy, int attacker)
+{
+	// Remove it right away, more damage can arrive in the same frame
+	int index = g_Decoys.FindValue(EntIndexToEntRef(decoy));
+	if (index != -1)
+		g_Decoys.Erase(index);
+
+	int owner = GetEntPropEnt(decoy, Prop_Send, "m_hOwnerEntity");
+	if (IsEntityClient(owner) && IsClientInGame(owner))
+		PrintHintText(owner, "%t", "PH_Decoy_Destroyed");
+
+	float center[3];
+	SDKCall_CBaseEntity_WorldSpaceCenter(decoy, center);
+
+	EmitGameSoundToAll(DECOY_BREAK_SOUND, SOUND_FROM_WORLD, .origin = center);
+	TE_TFParticleEffect(DECOY_BREAK_PARTICLE, center);
+
+	if (ph_prop_decoy_stun_duration.FloatValue > 0.0)
+		TF2_StunPlayer(attacker, ph_prop_decoy_stun_duration.FloatValue, 1.0, TF_STUNFLAGS_LOSERSTATE);
+
+	CFakeProp(decoy).Destroy();
 }

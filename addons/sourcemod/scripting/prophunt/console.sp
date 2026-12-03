@@ -1,20 +1,3 @@
-/*
- * Copyright (C) 2025  Mikusch
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -231,13 +214,10 @@ static void RequestFrameCallback_SpawnInSetup(int serial)
 		return;
 
 	TFTeam team = TF2_GetClientTeam(client);
-	if (team == TFTeam_Props ? g_IsLastPropStanding : (team != TFTeam_Hunters || PHPlayer(client).WasPropThisRound))
+	if (team == TFTeam_Hunters ? !PHPlayer(client).CanSpawnInSetup : team != TFTeam_Props)
 		return;
 
 	TF2_RespawnPlayer(client);
-
-	if (team == TFTeam_Hunters && ph_hunter_setup_freeze.BoolValue)
-		TF2Attrib_AddCustomPlayerAttribute(client, "no_attack", 1.0);
 }
 
 static bool MultiTargetFilter_FilterProps(const char[] pattern, ArrayList clients)

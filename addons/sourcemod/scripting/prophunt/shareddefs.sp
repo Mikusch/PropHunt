@@ -1,20 +1,3 @@
-/**
- * Copyright (C) 2025  Mikusch
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -31,7 +14,7 @@
 #define MAP_CONFIG_FILEPATH		"configs/prophunt/maps/%s"
 #define PROP_CONFIG_FILEPATH	"configs/prophunt/props.cfg"
 
-#define SOUND_LAST_PROP	"prophunt/oneandonly_hq.mp3"
+#define LAST_PROP_SOUND	"prophunt/oneandonly_hq.mp3"
 #define LOCK_SOUND		"buttons/button3.wav"
 #define UNLOCK_SOUND	"buttons/button24.wav"
 #define TAUNT_SOUND		"Passtime.AskForBall"
@@ -48,6 +31,9 @@
 
 const TFTeam TFTeam_Props = TFTeam_Red;
 const TFTeam TFTeam_Hunters = TFTeam_Blue;
+
+#define DMG_IGNORE_MAXHEALTH	(DMG_BULLET)
+#define DMG_IGNORE_DEBUFFS		(DMG_SLASH)
 
 // Prop types
 enum PHPropType

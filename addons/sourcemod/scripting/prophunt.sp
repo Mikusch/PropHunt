@@ -1,20 +1,3 @@
-/*
- * Copyright (C) 2025  Mikusch
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 #include <sourcemod>
 #include <sdktools>
 #include <tf2_stocks>
@@ -38,12 +21,10 @@
 bool g_IsMapRunning;
 bool g_InSetup;
 bool g_IsLastPropStanding;
-bool g_DisallowPropLocking;
 bool g_InHealthKitTouch;
-int g_FakeProp[MAXPLAYERS + 1];
 int g_RoundTimer = INVALID_ENT_REFERENCE;
 ArrayList g_Decoys;
-Handle g_AntiCheatTimer;
+Handle g_StaticPropInfoTimer;
 Handle g_PropUpdateTimer;
 Handle g_ChatTipTimer;
 Handle g_ControlPointBonusTimer;
@@ -85,6 +66,7 @@ ConVar tf_avoidteammates;
 
 #include "prophunt/shareddefs.sp"
 #include "prophunt/methodmaps.sp"
+#include "prophunt/fakeprop.sp"
 #include "prophunt/structs.sp"
 
 #include "prophunt/console.sp"
@@ -97,7 +79,6 @@ ConVar tf_avoidteammates;
 #include "prophunt/sdkhooks.sp"
 #include "prophunt/selfdamage.sp"
 #include "prophunt/util.sp"
-#include "prophunt/ph_fake_prop.sp"
 
 public Plugin myinfo =
 {
@@ -115,6 +96,7 @@ public void OnPluginStart()
 		SetFailState("Could not find prophunt gamedata");
 	
 	PSM_Init("ph_enabled", gameconf);
+	PSM_AddPluginStateChangedHook(OnPluginStateChanged_Pre, true);
 	PSM_AddPluginStateChangedHook(OnPluginStateChanged);
 	
 	Offsets_Init(gameconf);
@@ -127,6 +109,7 @@ public void OnPluginStart()
 	ConVars_Init();
 	Events_Init();
 	Forwards_Init();
+	SDKHooks_Init();
 	SelfDamage_Init();
 	
 	LoadTranslations("common.phrases");
@@ -135,7 +118,6 @@ public void OnPluginStart()
 	g_PropConfigs = new ArrayList(sizeof(PropConfig));
 	g_Decoys = new ArrayList();
 	
-	// Read global prop config
 	ReadPropConfig();
 }
 
@@ -178,7 +160,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 	if (!PSM_IsEnabled())
 		return;
 	
-	DHooks_OnEntityCreated(entity, classname);
+	DHooks_OnEntityCreated(entity);
 	SDKHooks_OnEntityCreated(entity, classname);
 	
 	if (StrEqual(classname, "tf_logic_arena"))
@@ -207,17 +189,15 @@ public void OnEntityDestroyed(int entity)
 	// Dropped healthkits remove themselves when picked up, so their TouchPost hook never runs
 	g_InHealthKitTouch = false;
 
-	int ref = EntIndexToEntRef(entity);
-	for (int client = 1; client <= MaxClients; client++)
+	if (IsLockedProp(entity))
 	{
-		if (g_FakeProp[client] == ref)
-		{
-			g_FakeProp[client] = 0;
-			PHPlayer(client).TogglePropLock(false);
-		}
+		// Unlock without removing it a second time
+		PHPlayer owner = PHPlayer(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity"));
+		owner.LockedProp = CFakeProp(-1);
+		owner.TogglePropLock(false);
 	}
 
-	int index = g_Decoys.FindValue(ref);
+	int index = g_Decoys.FindValue(EntIndexToEntRef(entity));
 	if (index != -1)
 		g_Decoys.Erase(index);
 }
@@ -286,11 +266,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if (!IsPlayerAlive(client))
 		return Plugin_Continue;
 	
-	int buttonsChanged = GetEntProp(client, Prop_Data, "m_afButtonPressed") | GetEntProp(client, Prop_Data, "m_afButtonReleased");
+	int pressed = buttons & ~GetEntProp(client, Prop_Data, "m_nButtons");
 	
 	TFTeam team = TF2_GetClientTeam(client);
 	
-	// Band-aid fix to disallow any kind of movement during pre-round
+	// Band-aid fix to disallow any kind of movement during setup
 	if (g_InSetup && team == TFTeam_Hunters && ph_hunter_setup_freeze.BoolValue)
 	{
 		SetEntProp(client, Prop_Send, "m_bAllowMoveDuringTaunt", false);
@@ -302,9 +282,9 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		return Plugin_Continue;
 	
 	// IN_ATTACK allows the player to pick a prop
-	if (buttons & IN_ATTACK && buttonsChanged & IN_ATTACK)
+	if (pressed & IN_ATTACK)
 	{
-		if (GetPlayerWeaponSlot(client, 0) == -1 && !PHPlayer(client).PropLockEnabled && GameRules_GetRoundState() != RoundState_TeamWin)
+		if (!PHPlayer(client).PropLockEnabled && GameRules_GetRoundState() != RoundState_TeamWin)
 		{
 			if (CanPlayerChangeProp(client))
 			{
@@ -319,8 +299,8 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		}
 	}
 	
-	// IN_ATTACK2 locks the player's prop view
-	if (buttons & IN_ATTACK2 && buttonsChanged & IN_ATTACK2 && !PHPlayer(client).IsInFreecam())
+	// IN_ATTACK2 toggles the prop lock
+	if (pressed & IN_ATTACK2 && !PHPlayer(client).IsInFreecam())
 	{
 		if (PHPlayer(client).PropLockEnabled)
 		{
@@ -336,11 +316,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	}
 	
 	// IN_ATTACK3 places a decoy
-	if (buttons & IN_ATTACK3 && buttonsChanged & IN_ATTACK3)
+	if (pressed & IN_ATTACK3)
 		PHPlayer(client).PlaceDecoy();
 	
-	// IN_RELOAD switches betweeen first-person and third-person view
-	if (buttons & IN_RELOAD && buttonsChanged & IN_RELOAD && !PHPlayer(client).IsInFreecam())
+	// IN_RELOAD switches between first-person and third-person view
+	if (pressed & IN_RELOAD && !PHPlayer(client).IsInFreecam())
 	{
 		bool value = PHPlayer(client).InForcedTauntCam = !PHPlayer(client).InForcedTauntCam;
 		
@@ -354,17 +334,13 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if (PHPlayer(client).PropLockEnabled)
 	{
 		// IN_JUMP lets a locked player fly their camera around, or undoes the prop lock if they can't
-		if (buttons & IN_JUMP && buttonsChanged & IN_JUMP)
+		if (pressed & IN_JUMP)
 		{
 			if (!PHPlayer(client).ToggleFreecam(!PHPlayer(client).IsInFreecam()))
 				PHPlayer(client).TogglePropLock(false);
 		}
 		// Pressing movement keys will undo a prop lock, unless they move the camera
-		else if (!PHPlayer(client).IsInFreecam() && (
-			(buttons & IN_FORWARD && buttonsChanged & IN_FORWARD) ||
-			(buttons & IN_BACK && buttonsChanged & IN_BACK) ||
-			(buttons & IN_MOVELEFT && buttonsChanged & IN_MOVELEFT) ||
-			(buttons & IN_MOVERIGHT && buttonsChanged & IN_MOVERIGHT)))
+		else if (pressed & (IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT) && !PHPlayer(client).IsInFreecam())
 		{
 			PHPlayer(client).TogglePropLock(false);
 		}
@@ -413,9 +389,9 @@ public void TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int item
 
 void Precache()
 {
-	AddFileToDownloadsTable("sound/" ... SOUND_LAST_PROP);
+	AddFileToDownloadsTable("sound/" ... LAST_PROP_SOUND);
 	
-	PrecacheSound("#" ... SOUND_LAST_PROP);
+	PrecacheSound("#" ... LAST_PROP_SOUND);
 	PrecacheSound(LOCK_SOUND);
 	PrecacheSound(UNLOCK_SOUND);
 	PrecacheScriptSound(TAUNT_SOUND);
@@ -448,11 +424,9 @@ void OnPluginStateChanged(bool enabled)
 		
 		Precache();
 
-		g_AntiCheatTimer = CreateTimer(0.1, Timer_CheckStaticPropInfo, _, TIMER_REPEAT);
+		g_StaticPropInfoTimer = CreateTimer(0.1, Timer_CheckStaticPropInfo, _, TIMER_REPEAT);
 		g_PropUpdateTimer = CreateTimer(0.1, Timer_UpdateProps, _, TIMER_REPEAT);
-		
-		if (ph_chat_tip_interval.FloatValue > 0)
-			g_ChatTipTimer = CreateTimer(ph_chat_tip_interval.FloatValue, Timer_PrintChatTip, _, TIMER_REPEAT);
+		RestartChatTipTimer();
 	}
 	else
 	{
@@ -470,7 +444,7 @@ void OnPluginStateChanged(bool enabled)
 
 		DestroyAllDecoys();
 
-		delete g_AntiCheatTimer;
+		delete g_StaticPropInfoTimer;
 		delete g_PropUpdateTimer;
 		delete g_ChatTipTimer;
 		delete g_ControlPointBonusTimer;
@@ -480,11 +454,27 @@ void OnPluginStateChanged(bool enabled)
 		SDKHooks_RemoveControlPointGlows();
 
 		if (g_IsMapRunning)
+		{
 			GameRules_SetProp("m_bTruceActive", false);
-	}
 
-	if (g_IsMapRunning && GameRules_GetRoundState() >= RoundState_Preround)
+			if (GameRules_GetRoundState() >= RoundState_Preround)
+				SetWinningTeam(TFTeam_Unassigned);
+		}
+	}
+}
+
+static void OnPluginStateChanged_Pre(bool enabled)
+{
+	if (enabled && g_IsMapRunning && GameRules_GetRoundState() >= RoundState_Preround)
 		SetWinningTeam(TFTeam_Unassigned);
+}
+
+void RestartChatTipTimer()
+{
+	delete g_ChatTipTimer;
+	
+	if (ph_chat_tip_interval.FloatValue > 0.0)
+		g_ChatTipTimer = CreateTimer(ph_chat_tip_interval.FloatValue, Timer_PrintChatTip, _, TIMER_REPEAT);
 }
 
 void ReadPropConfig()
@@ -637,10 +627,8 @@ bool SelectEntityProp(int client, int entity, char[] message, int maxlength)
 	if (!DoModelSizeChecks(client, model, mins, maxs, message, maxlength))
 		return false;
 	
-	// Set the player's prop
 	SetCustomModel(client, model, Prop_Entity, EntIndexToEntRef(entity));
 	
-	// Copy skin of selected model
 	SetEntProp(client, Prop_Send, "m_bForcedSkin", true);
 	SetEntProp(client, Prop_Send, "m_nForcedSkin", GetEntitySkin(entity));
 	
@@ -663,7 +651,6 @@ bool SelectStaticProp(int client, int index, char[] message, int maxlength)
 	if (!DoModelSizeChecks(client, name, obbMins, obbMaxs, message, maxlength))
 		return false;
 	
-	// Set the player's prop
 	SetCustomModel(client, name, Prop_Static, index);
 	
 	return true;
@@ -704,14 +691,12 @@ bool DoModelSizeChecks(int client, const char[] model, const float mins[3], cons
 	char modelTidyName[PLATFORM_MAX_PATH];
 	GetModelTidyName(model, modelTidyName, sizeof(modelTidyName));
 	
-	// Is the prop too small?
 	if (size < ph_prop_min_size.FloatValue)
 	{
 		Format(message, maxlength, "%s %T", PLUGIN_TAG, "PH_PropSelect_CannotDisguise", client, modelTidyName, "PH_PropSelect_TooSmall", client);
 		return false;
 	}
 	
-	// Is the prop too big?
 	if (size > ph_prop_max_size.FloatValue)
 	{
 		Format(message, maxlength, "%s %T", PLUGIN_TAG, "PH_PropSelect_CannotDisguise", client, modelTidyName, "PH_PropSelect_TooBig", client);
@@ -723,7 +708,8 @@ bool DoModelSizeChecks(int client, const char[] model, const float mins[3], cons
 
 void SetCustomModel(int client, const char[] model, PHPropType type, int index)
 {
-	// Reset everything first
+	int oldMaxHealth = PHPlayer(client).GetMaxHealth();
+	
 	ClearCustomModel(client);
 	
 	PHPlayer(client).PropType = type;
@@ -733,7 +719,8 @@ void SetCustomModel(int client, const char[] model, PHPropType type, int index)
 	AcceptEntityInput(client, "SetCustomModel");
 	
 	PropConfig config;
-	if (GetConfigByModel(model, config))
+	bool hasConfig = GetConfigByModel(model, config);
+	if (hasConfig)
 	{
 		SetVariantVector3D(config.offset);
 		AcceptEntityInput(client, "SetCustomModelOffset");
@@ -758,6 +745,13 @@ void SetCustomModel(int client, const char[] model, PHPropType type, int index)
 	
 	SetEntProp(client, Prop_Data, "m_bloodColor", DONT_BLEED);
 	
+	if (type != Prop_None)
+	{
+		int maxHealth = hasConfig && config.health > 0 ? config.health : GetPropHealth(type, index);
+		if (maxHealth > 0)
+			SetPropMaxHealth(client, maxHealth, oldMaxHealth);
+	}
+	
 	Forward_OnPlayerDisguised(client, model);
 	
 	char modelTidyName[PLATFORM_MAX_PATH];
@@ -770,6 +764,8 @@ void ClearCustomModel(int client, bool notify = false)
 {
 	PHPlayer(client).PropType = Prop_None;
 	PHPlayer(client).PropIndex = -1;
+	
+	TF2Attrib_RemoveCustomPlayerAttribute(client, "max health additive bonus");
 	
 	SetVariantString("");
 	AcceptEntityInput(client, "SetCustomModel");
@@ -797,6 +793,53 @@ void ClearCustomModel(int client, bool notify = false)
 		CPrintToChat(client, "%s %t", PLUGIN_TAG, "PH_Disguise_Reset");
 }
 
+static int GetPropHealth(PHPropType type, int index)
+{
+	float mins[3], maxs[3];
+	
+	if (type == Prop_Static)
+	{
+		if (!StaticProp_GetOBBBounds(index, mins, maxs))
+			return 0;
+	}
+	else if (type == Prop_Entity)
+	{
+		int entity = EntRefToEntIndex(index);
+		if (entity == -1)
+			return 0;
+		
+		if (IsEntityClient(entity))
+		{
+			if (TF2_GetClientTeam(entity) == TFTeam_Hunters)
+				return PHPlayer(entity).GetMaxHealth();
+		}
+		else if (HasEntProp(entity, Prop_Data, "m_iMaxHealth") && GetEntProp(entity, Prop_Data, "m_iMaxHealth") > 1)
+		{
+			return GetEntProp(entity, Prop_Data, "m_iMaxHealth");
+		}
+		
+		GetEntPropVector(entity, Prop_Data, "m_vecMins", mins);
+		GetEntPropVector(entity, Prop_Data, "m_vecMaxs", maxs);
+	}
+	
+	return RoundToCeil(GetVectorDistance(mins, maxs));
+}
+
+static void SetPropMaxHealth(int client, int maxHealth, int oldMaxHealth)
+{
+	// Keep big props killable
+	if (ph_prop_max_health.IntValue > 0)
+		maxHealth = Min(maxHealth, ph_prop_max_health.IntValue);
+	
+	// ClearCustomModel removed the old bonus, so this is the max health without it
+	int baseMaxHealth = PHPlayer(client).GetMaxHealth();
+	TF2Attrib_AddCustomPlayerAttribute(client, "max health additive bonus", float(maxHealth - baseMaxHealth));
+	
+	// Keep the health ratio when switching props
+	float ratio = oldMaxHealth > 0 ? float(GetEntityHealth(client)) / float(oldMaxHealth) : 1.0;
+	SetEntityHealth(client, Max(RoundToNearest(maxHealth * ratio), 1));
+}
+
 void ApplyFlameThrowerVelocity(int client)
 {
 	float velocityToAdd = ph_flamethrower_velocity.FloatValue;
@@ -819,60 +862,64 @@ void ApplyFlameThrowerVelocity(int client)
 
 void CheckLastPropStanding(int client)
 {
-	// Prevent this from triggering multiple times due to arena mode being weird
-	if (g_IsLastPropStanding)
-		return;
-	
-	if (GameRules_GetRoundState() != RoundState_Stalemate)
+	// Setup deaths are checked once setup ends
+	if (g_IsLastPropStanding || !IsSeekingTime())
 		return;
 	
 	if (!IsClientInGame(client) || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Props)
 		return;
 	
-	// Count all living props
-	int totalProps = 0;
-	for (int other = 1; other <= MaxClients; other++)
-	{
-		if (IsClientInGame(other) && IsPlayerAlive(other) && TF2_GetClientTeam(other) == TFTeam_Props)
-			totalProps++;
-	}
+	// The prop that died or left is still counted
+	if (GetAlivePropCount() == 2)
+		StartLastPropStanding(client);
+}
+
+void StartLastPropStanding(int leavingProp = 0)
+{
+	g_IsLastPropStanding = true;
 	
-	// The second-to-last prop has died or left, do the last man standing stuff
-	if (totalProps == 2)
+	EmitSoundToAll("#" ... LAST_PROP_SOUND, _, SNDCHAN_STATIC, SNDLEVEL_NONE);
+	
+	float stunDuration = ph_last_prop_stun_duration.FloatValue;
+	
+	if (stunDuration > 0.0)
+		AddRoundTime(stunDuration);
+	
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		g_IsLastPropStanding = true;
+		if (client == leavingProp || !IsClientInGame(client) || !IsPlayerAlive(client))
+			continue;
 		
-		EmitSoundToAll("#" ... SOUND_LAST_PROP, _, SNDCHAN_STATIC, SNDLEVEL_NONE);
-		
-		float stunDuration = IsSeekingTime() ? ph_last_prop_stun_duration.FloatValue : 0.0;
-		
-		if (stunDuration > 0.0)
-			AddRoundTime(stunDuration);
-		
-		for (int other = 1; other <= MaxClients; other++)
+		TFTeam team = TF2_GetClientTeam(client);
+		if (team == TFTeam_Hunters)
 		{
-			if (other == client || !IsClientInGame(other) || !IsPlayerAlive(other))
-				continue;
+			if (stunDuration > 0.0)
+				TF2_StunPlayer(client, stunDuration, 1.0, TF_STUNFLAGS_LOSERSTATE);
+		}
+		else if (team == TFTeam_Props)
+		{
+			int maxHealth = PHPlayer(client).GetMaxHealth();
+			if (GetEntityHealth(client) < maxHealth)
+				SetEntityHealth(client, maxHealth);
 			
-			TFTeam team = TF2_GetClientTeam(other);
-			if (team == TFTeam_Hunters)
-			{
-				if (stunDuration > 0.0)
-					TF2_StunPlayer(other, stunDuration, 1.0, TF_STUNFLAGS_LOSERSTATE);
-			}
-			else if (team == TFTeam_Props)
-			{
-				int maxHealth = PHPlayer(other).GetMaxHealth();
-				if (GetEntityHealth(other) < maxHealth)
-					SetEntityHealth(other, maxHealth);
-				
-				if (ph_last_prop_speed_boost.BoolValue)
-					TF2_AddCondition(other, TFCond_SpeedBuffAlly);
-				
-				PrintHintText(other, "%t", "PH_LastProp_Bonus");
-			}
+			if (ph_last_prop_speed_boost.BoolValue)
+				TF2_AddCondition(client, TFCond_SpeedBuffAlly);
+			
+			PrintHintText(client, "%t", "PH_LastProp_Bonus");
 		}
 	}
+}
+
+int GetAlivePropCount()
+{
+	int count = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && IsPlayerAlive(client) && TF2_GetClientTeam(client) == TFTeam_Props)
+			count++;
+	}
+	
+	return count;
 }
 
 static void ShowPropControls(int client)
@@ -965,6 +1012,8 @@ static void ConVarQuery_StaticPropInfo(QueryCookie cookie, int client, ConVarQue
 	KickClient(client, "%t", "PH_ConVarQuery_QueryNotOkay", cvarName);
 }
 
+static bool g_FoundHurtTrigger;
+
 bool IsPlayerInHurtTrigger(int client)
 {
 	float origin[3], mins[3], maxs[3];
@@ -972,15 +1021,15 @@ bool IsPlayerInHurtTrigger(int client)
 	GetClientMins(client, mins);
 	GetClientMaxs(client, maxs);
 
-	g_DisallowPropLocking = false;
+	g_FoundHurtTrigger = false;
 
-	TR_EnumerateEntitiesHull(origin, origin, mins, maxs, PARTITION_TRIGGER_EDICTS, TraceEntityEnumerator_TouchingHurtTriggers, client);
+	TR_EnumerateEntitiesHull(origin, origin, mins, maxs, PARTITION_TRIGGER_EDICTS, TraceEntityEnumerator_FindTouchingHurtTrigger, client);
 
-	if (!g_DisallowPropLocking)
-		TR_EnumerateEntities(origin, DOWN_VECTOR, PARTITION_TRIGGER_EDICTS, RayType_Infinite, TraceEntityEnumerator_EnumerateTriggers, client);
+	if (!g_FoundHurtTrigger)
+		TR_EnumerateEntities(origin, DOWN_VECTOR, PARTITION_TRIGGER_EDICTS, RayType_Infinite, TraceEntityEnumerator_FindHurtTriggerBelow, client);
 
-	bool inHurtTrigger = g_DisallowPropLocking;
-	g_DisallowPropLocking = false;
+	bool inHurtTrigger = g_FoundHurtTrigger;
+	g_FoundHurtTrigger = false;
 
 	return inHurtTrigger;
 }
@@ -996,7 +1045,7 @@ static bool IsDamagingHurtTrigger(int entity)
 	return (GetEntProp(entity, Prop_Data, "m_spawnflags") & (SF_TRIGGER_ALLOW_CLIENTS | SF_TRIGGER_ALLOW_ALL)) != 0;
 }
 
-static bool TraceEntityEnumerator_TouchingHurtTriggers(int entity, int client)
+static bool TraceEntityEnumerator_FindTouchingHurtTrigger(int entity, int client)
 {
 	if (!IsDamagingHurtTrigger(entity))
 		return true;
@@ -1006,11 +1055,11 @@ static bool TraceEntityEnumerator_TouchingHurtTriggers(int entity, int client)
 	bool didHit = TR_DidHit(trace);
 	delete trace;
 
-	g_DisallowPropLocking = didHit;
+	g_FoundHurtTrigger = didHit;
 	return !didHit;
 }
 
-static bool TraceEntityEnumerator_EnumerateTriggers(int entity, int client)
+static bool TraceEntityEnumerator_FindHurtTriggerBelow(int entity, int client)
 {
 	if (IsDamagingHurtTrigger(entity))
 	{
@@ -1038,7 +1087,7 @@ static bool TraceEntityEnumerator_EnumerateTriggers(int entity, int client)
 			delete trace;
 		}
 			
-		g_DisallowPropLocking = didHit;
+		g_FoundHurtTrigger = didHit;
 		return !didHit;
 	}
 	
@@ -1066,7 +1115,7 @@ static bool TraceEntityFilter_IgnoreEntities(int entity, int mask)
 
 static bool TraceEntityFilter_IgnorePlayerAndFakeProps(int entity, int mask, int client)
 {
-	return entity != client && !IsFakeProp(entity) && !IsDecoy(entity);
+	return entity != client && !IsLockedProp(entity) && !IsDecoy(entity);
 }
 
 static int SortFuncADTArray_PropCandidates(int index1, int index2, Handle array, Handle hndl)

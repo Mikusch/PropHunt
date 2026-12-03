@@ -1,30 +1,13 @@
-/*
- * Copyright (C) 2025  Mikusch
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 #pragma semicolon 1
 #pragma newdecls required
 
 static PHPropType g_aPlayerStatsPropType[MAXPLAYERS + 1];
 static int g_aPlayerStatsPropIndex[MAXPLAYERS + 1];
-static int g_aPlayerStatsOldMaxHealth[MAXPLAYERS + 1];
+static int g_aPlayerStatsLockedProp[MAXPLAYERS + 1];
 static bool g_aPlayerStatsPropLockEnabled[MAXPLAYERS + 1];
 static bool g_aPlayerStatsInForcedTauntCam[MAXPLAYERS + 1];
 static bool g_aPlayerStatsHasReceivedBonus[MAXPLAYERS + 1];
-static bool g_aPlayerStatsWasPropThisRound[MAXPLAYERS + 1];
+static bool g_aPlayerStatsCanSpawnInSetup[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextTauntTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextDecoyTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsLockOrigin[MAXPLAYERS + 1][3];
@@ -68,15 +51,16 @@ methodmap PHPlayer
 		}
 	}
 	
-	property int OldMaxHealth
+	property CFakeProp LockedProp
 	{
 		public get()
 		{
-			return g_aPlayerStatsOldMaxHealth[this.entindex];
+			int ref = g_aPlayerStatsLockedProp[this.entindex];
+			return CFakeProp(ref != 0 ? EntRefToEntIndex(ref) : -1);
 		}
-		public set(int health)
+		public set(CFakeProp prop)
 		{
-			g_aPlayerStatsOldMaxHealth[this.entindex] = health;
+			g_aPlayerStatsLockedProp[this.entindex] = prop.IsValid() ? EntIndexToEntRef(prop.index) : 0;
 		}
 	}
 	
@@ -113,19 +97,18 @@ methodmap PHPlayer
 		public set(bool hasReceivedBonus)
 		{
 			g_aPlayerStatsHasReceivedBonus[this.entindex] = hasReceivedBonus;
-			SDKHooks_UpdateControlPointGlows(this.entindex);
 		}
 	}
 	
-	property bool WasPropThisRound
+	property bool CanSpawnInSetup
 	{
 		public get()
 		{
-			return g_aPlayerStatsWasPropThisRound[this.entindex];
+			return g_aPlayerStatsCanSpawnInSetup[this.entindex];
 		}
-		public set(bool wasPropThisRound)
+		public set(bool canSpawnInSetup)
 		{
-			g_aPlayerStatsWasPropThisRound[this.entindex] = wasPropThisRound;
+			g_aPlayerStatsCanSpawnInSetup[this.entindex] = canSpawnInSetup;
 		}
 	}
 	
@@ -153,14 +136,9 @@ methodmap PHPlayer
 		}
 	}
 
-	public int GetEffectiveSkin()
-	{
-		return GetEntProp(this.entindex, Prop_Send, "m_bForcedSkin") ? GetEntProp(this.entindex, Prop_Send, "m_nForcedSkin") : GetEntProp(this.entindex, Prop_Send, "m_nSkin");
-	}
-	
 	public int GetMaxHealth()
 	{
-		return GetPlayerMaxHealth(this.entindex);
+		return SDKCall_CBaseEntity_GetMaxHealth(this.entindex);
 	}
 
 	public bool IsInFreecam()
@@ -187,7 +165,6 @@ methodmap PHPlayer
 			return false;
 
 		int client = this.entindex;
-		int solidFlags = GetEntProp(client, Prop_Send, "m_usSolidFlags");
 
 		if (toggle)
 		{
@@ -199,8 +176,6 @@ methodmap PHPlayer
 
 			SetEntityMoveType(client, MOVETYPE_NOCLIP);
 
-			SetEntProp(client, Prop_Send, "m_usSolidFlags", solidFlags | view_as<int>(FSOLID_NOT_SOLID));
-
 			SetVariantInt(false);
 			AcceptEntityInput(client, "SetForcedTauntCam");
 
@@ -210,7 +185,6 @@ methodmap PHPlayer
 		{
 			this.ReturnToBody();
 			SetEntityMoveType(client, MOVETYPE_NONE);
-			SetEntProp(client, Prop_Send, "m_usSolidFlags", solidFlags & ~view_as<int>(FSOLID_NOT_SOLID));
 
 			SetVariantInt(this.InForcedTauntCam);
 			AcceptEntityInput(client, "SetForcedTauntCam");
@@ -253,10 +227,7 @@ methodmap PHPlayer
 			}
 
 			this.PropLockEnabled = true;
-			g_FakeProp[client] = EntIndexToEntRef(prop.index);
-
-			PSM_SDKHook(prop.index, SDKHook_OnTakeDamage, FakeProp_OnTakeDamage);
-			PSM_SDKHook(prop.index, SDKHook_TraceAttack, FakeProp_TraceAttack);
+			this.LockedProp = prop;
 			prop.SetupLockedProp();
 
 			SetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", ZERO_VECTOR);
@@ -289,7 +260,6 @@ methodmap PHPlayer
 
 			if (IsClientInGame(client))
 			{
-				SetEntProp(client, Prop_Send, "m_usSolidFlags", GetEntProp(client, Prop_Send, "m_usSolidFlags") & ~view_as<int>(FSOLID_NOT_SOLID));
 				SetEntitySolid(client, SOLID_BBOX);
 				SetEntityCollisionGroup(client, view_as<int>(COLLISION_GROUP_PLAYER));
 				SetEntityRenderMode(client, RENDER_NORMAL);
@@ -325,7 +295,7 @@ methodmap PHPlayer
 		if (GetGameTime() < this.NextTauntTime)
 			return;
 		
-		int source = this.IsInFreecam() ? this.GetLockedProp().index : this.entindex;
+		int source = this.IsInFreecam() ? this.LockedProp.index : this.entindex;
 		
 		char sample[PLATFORM_MAX_PATH];
 		int channel = SNDCHAN_STATIC, level = SNDLEVEL_NORMAL, pitch = SNDPITCH_NORMAL;
@@ -349,23 +319,10 @@ methodmap PHPlayer
 		this.NextTauntTime = GetGameTime() + ph_taunt_cooldown.FloatValue;
 	}
 	
-	public CFakeProp GetLockedProp()
-	{
-		int ref = g_FakeProp[this.entindex];
-		if (ref != 0)
-		{
-			int prop = EntRefToEntIndex(ref);
-			if (prop != -1)
-				return CFakeProp(prop);
-		}
-
-		return CFakeProp(-1);
-	}
-
 	public void DestroyLockedProp()
 	{
-		CFakeProp prop = this.GetLockedProp();
-		g_FakeProp[this.entindex] = 0;
+		CFakeProp prop = this.LockedProp;
+		this.LockedProp = CFakeProp(-1);
 
 		if (prop.IsValid())
 			prop.Destroy();
@@ -402,9 +359,12 @@ methodmap PHPlayer
 		int client = this.entindex;
 
 		int max = ph_prop_decoy_max.IntValue;
-		if (max <= 0 || GameRules_GetRoundState() != RoundState_Stalemate || this.PropLockEnabled)
+		if (max <= 0 || this.PropLockEnabled)
+			return;
+
+		if (GameRules_GetRoundState() != RoundState_Stalemate)
 		{
-			PrintHintText(client, "%t", "PH_Decoy_Unavailable");
+			PrintHintText(client, "%t", "PH_Decoy_NotInRound");
 			return;
 		}
 
@@ -421,15 +381,12 @@ methodmap PHPlayer
 		if (decoy.IsObstructed())
 		{
 			decoy.Destroy();
-			PrintHintText(client, "%t", "PH_Decoy_Unavailable");
+			PrintHintText(client, "%t", "PH_Decoy_Obstructed");
 			return;
 		}
 
-		g_Decoys.Push(EntIndexToEntRef(decoy.index));
+		decoy.SetupDecoy();
 		this.NextDecoyTime = GetGameTime() + ph_prop_decoy_cooldown.FloatValue;
-
-		PSM_SDKHook(decoy.index, SDKHook_OnTakeDamage, Decoy_OnTakeDamage);
-		PSM_SDKHook(decoy.index, SDKHook_TraceAttack, FakeProp_TraceAttack);
 
 		EmitSoundToAll(DECOY_PLACE_SOUND, decoy.index);
 	}
@@ -438,10 +395,9 @@ methodmap PHPlayer
 	{
 		this.PropType = Prop_None;
 		this.PropIndex = -1;
-		this.OldMaxHealth = 0;
 		this.InForcedTauntCam = true;
 		this.HasReceivedBonus = false;
-		this.WasPropThisRound = false;
+		this.CanSpawnInSetup = true;
 		this.NextTauntTime = -1.0;
 		this.NextDecoyTime = -1.0;
 		this.TogglePropLock(false, false);

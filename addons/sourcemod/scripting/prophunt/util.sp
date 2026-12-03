@@ -1,20 +1,3 @@
-/*
- * Copyright (C) 2025  Mikusch
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -32,23 +15,6 @@ bool FClassnameIs(int entity, const char[] classname)
 {
 	char cls[64];
 	return GetEntityClassname(entity, cls, sizeof(cls)) && StrEqual(cls, classname);
-}
-
-bool IsFakeProp(int entity)
-{
-	if (entity <= MaxClients || !IsValidEntity(entity))
-		return false;
-
-	int owner = GetEntPropEnt(entity, Prop_Data, "m_hOwnerEntity");
-	return IsEntityClient(owner) && g_FakeProp[owner] == EntIndexToEntRef(entity);
-}
-
-bool IsDecoy(int entity)
-{
-	if (entity <= MaxClients || !IsValidEntity(entity))
-		return false;
-
-	return g_Decoys.FindValue(EntIndexToEntRef(entity)) != -1;
 }
 
 void SetFreecamNetworking(int client, bool freecam)
@@ -95,24 +61,12 @@ static Action SafeProxyCallback_FreecamOriginZ(int client, const char[] prop, fl
 	return Plugin_Changed;
 }
 
-void DestroyAllDecoys()
-{
-	while (g_Decoys.Length > 0)
-	{
-		int decoy = EntRefToEntIndex(g_Decoys.Get(0));
-		g_Decoys.Erase(0);
-
-		if (decoy != -1)
-			CFakeProp(decoy).Destroy();
-	}
-}
-
 bool IsProp(int entity)
 {
 	if (IsEntityClient(entity))
 		return IsClientInGame(entity) && IsPlayerAlive(entity) && TF2_GetClientTeam(entity) == TFTeam_Props;
 
-	return IsFakeProp(entity) || IsDecoy(entity);
+	return IsLockedProp(entity) || IsDecoy(entity);
 }
 
 void PrecacheParticleSystem(const char[] name)
@@ -255,14 +209,11 @@ bool IsPropBlacklisted(const char[] model)
 
 void GetModelTidyName(const char[] model, char[] buffer, int maxlength)
 {
-	// Always copy first
 	strcopy(buffer, maxlength, model);
 	
-	// Remove models/ at the start
 	if (StrContains(buffer, "models/") == 0)
 		strcopy(buffer, maxlength, buffer[7]);
 	
-	// Remove .mdl at the end
 	int start = StrContains(buffer, ".mdl");
 	if (start != -1)
 		buffer[start] = EOS;
@@ -271,11 +222,6 @@ void GetModelTidyName(const char[] model, char[] buffer, int maxlength)
 bool IsEntityClient(int entity)
 {
 	return 0 < entity <= MaxClients;
-}
-
-int GetPlayerMaxHealth(int client)
-{
-	return GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, client);
 }
 
 int GetEntityHealth(int entity)
@@ -290,18 +236,10 @@ void AddEntityHealth(int entity, int amount)
 
 int GetEntitySkin(int entity)
 {
-	if (HasEntProp(entity, Prop_Data, "m_nForcedSkin"))
-	{
-		int forcedSkin = GetEntProp(entity, Prop_Data, "m_nForcedSkin");
-		if (forcedSkin == 0)
-			return GetEntProp(entity, Prop_Data, "m_nSkin");
-		else
-			return GetEntProp(entity, Prop_Data, "m_nForcedSkin");
-	}
-	else
-	{
-		return GetEntProp(entity, Prop_Data, "m_nSkin");
-	}
+	if (HasEntProp(entity, Prop_Send, "m_bForcedSkin") && GetEntProp(entity, Prop_Send, "m_bForcedSkin"))
+		return GetEntProp(entity, Prop_Send, "m_nForcedSkin");
+	
+	return GetEntProp(entity, Prop_Data, "m_nSkin");
 }
 
 int CountCharInString(const char[] string, char letter)
@@ -327,12 +265,10 @@ bool GetMapConfigFilepath(char[] filePath, int length)
 	char[][] nameParts = new char[partsCount][PLATFORM_MAX_PATH];
 	ExplodeString(mapName, "_", nameParts, partsCount, PLATFORM_MAX_PATH);
 	
-	// Start to stitch name parts together
 	char tidyMapName[PLATFORM_MAX_PATH];
 	char filePathBuffer[PLATFORM_MAX_PATH];
 	strcopy(tidyMapName, sizeof(tidyMapName), nameParts[0]);
 	
-	// Build file path
 	BuildPath(Path_SM, tidyMapName, sizeof(tidyMapName), MAP_CONFIG_FILEPATH, tidyMapName);
 	
 	for (int i = 1; i < partsCount; i++)

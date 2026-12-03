@@ -1,20 +1,3 @@
-/*
- * Copyright (C) 2021  Mikusch
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 "Games"
 {
 	"tf"
@@ -23,28 +6,21 @@
 		{
 			"CTFWeaponBase::m_iWeaponMode"
 			{
-				"linux"		"CTFWeaponBase::m_flEffectBarRegenTime+4"
-				"windows"	"CTFWeaponBase::m_flEffectBarRegenTime+4"
-				"linux64"	"CTFWeaponBase::m_flEffectBarRegenTime+4"
-				"windows64"	"CTFWeaponBase::m_flEffectBarRegenTime+4"
+				"linux"		"CTFWeaponBase::m_iReloadMode-4"
+				"windows"	"CTFWeaponBase::m_iReloadMode-4"
+				"linux64"	"CTFWeaponBase::m_iReloadMode-4"
+				"windows64"	"CTFWeaponBase::m_iReloadMode-4"
 			}
 			"CTFWeaponBase::m_pWeaponInfo"
 			{
-				"linux"		"CTFWeaponBase::m_flEffectBarRegenTime+16"
-				"windows"	"CTFWeaponBase::m_flEffectBarRegenTime+16"
-				"linux64"	"CTFWeaponBase::m_flEffectBarRegenTime+16"
-				"windows64"	"CTFWeaponBase::m_flEffectBarRegenTime+16"
+				"linux"		"CTFWeaponBase::m_flReloadPriorNextFire+4"
+				"windows"	"CTFWeaponBase::m_flReloadPriorNextFire+4"
+				"linux64"	"CTFWeaponBase::m_flReloadPriorNextFire+4"
+				"windows64"	"CTFWeaponBase::m_flReloadPriorNextFire+4"
 			}
 		}
 		"Signatures"
 		{
-			"CTFPlayer::GetMaxHealthForBuffing"
-			{
-				"linux"		"@_ZN9CTFPlayer22GetMaxHealthForBuffingEv"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x53\x56\x57\x8B\xF9\xFF\xB7\x2A\x2A\x2A\x2A\xE8\x2A\x2A\x2A\x2A\x6A\x01\x6A\x00\x57"
-				"linux64"	"@_ZN9CTFPlayer22GetMaxHealthForBuffingEv"
-				"windows64"	"\x40\x53\x55\x56\x57\x41\x54\x48\x83\xEC\x2A\x48\x8B\xF9\x8B\x89\x2A\x2A\x2A\x2A\xE8\x2A\x2A\x2A\x2A\x45\x33\xC9"
-			}
 			"CTFProjectile_GrapplingHook::HookTarget"
 			{
 				"linux"		"@_ZN27CTFProjectile_GrapplingHook10HookTargetEP11CBaseEntity"
@@ -90,26 +66,19 @@
 				"linux64"	"169"
 				"windows64"	"168"
 			}
-			"CBaseEntity::ShouldCollide"
-			{
-				"linux"		"18"
-				"windows"	"17"
-				"linux64"	"18"
-				"windows64"	"17"
-			}
-			"CBaseEntity::Spawn"
-			{
-				"linux"		"25"
-				"windows"	"24"
-				"linux64"	"25"
-				"windows64"	"24"
-			}
 			"CBaseEntity::TakeHealth"
 			{
 				"linux"		"67"
 				"windows"	"66"
 				"linux64"	"67"
 				"windows64"	"66"
+			}
+			"CBaseEntity::GetMaxHealth"
+			{
+				"linux"		"124"
+				"windows"	"123"
+				"linux64"	"124"
+				"windows64"	"123"
 			}
 			"CBaseEntity::GetDamage"
 			{
@@ -145,13 +114,6 @@
 				"windows"	"488"
 				"linux64"	"495"
 				"windows64"	"488"
-			}
-			"CTFScatterGun::HasKnockback"
-			{
-				"linux"		"501"
-				"windows"	"494"
-				"linux64"	"501"
-				"windows64"	"494"
 			}
 			"CTFWeaponBaseMelee::Smack"
 			{
@@ -191,13 +153,6 @@
 		}
 		"Functions"
 		{
-			"CTFPlayer::GetMaxHealthForBuffing"
-			{
-				"signature"	"CTFPlayer::GetMaxHealthForBuffing"
-				"callconv"	"thiscall"
-				"return"	"int"
-				"this"		"entity"
-			}
 			"CTFProjectile_GrapplingHook::HookTarget"
 			{
 				"signature"	"CTFProjectile_GrapplingHook::HookTarget"
@@ -267,31 +222,6 @@
 					}
 				}
 			}
-			"CBaseEntity::ShouldCollide"
-			{
-				"offset"	"CBaseEntity::ShouldCollide"
-				"hooktype"	"entity"
-				"return"	"bool"
-				"this"		"entity"
-				"arguments"
-				{
-					"collisionGroup"
-					{
-						"type"	"int"
-					}
-					"contentsMask"
-					{
-						"type"	"int"
-					}
-				}
-			}
-			"CBaseEntity::Spawn"
-			{
-				"offset"	"CBaseEntity::Spawn"
-				"hooktype"	"entity"
-				"return"	"void"
-				"this"		"entity"
-			}
 			"CBaseEntity::TakeHealth"
 			{
 				"offset"	"CBaseEntity::TakeHealth"
@@ -347,13 +277,6 @@
 				"offset"	"CTFWeaponBaseMelee::Smack"
 				"hooktype"	"entity"
 				"return"	"void"
-				"this"		"entity"
-			}
-			"CTFScatterGun::HasKnockback"
-			{
-				"offset"	"CTFScatterGun::HasKnockback"
-				"hooktype"	"entity"
-				"return"	"bool"
 				"this"		"entity"
 			}
 		}

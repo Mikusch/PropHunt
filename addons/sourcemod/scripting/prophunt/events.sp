@@ -1,24 +1,8 @@
-/*
- * Copyright (C) 2025  Mikusch
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 #pragma semicolon 1
 #pragma newdecls required
 
 static bool g_IsRevealed[MAXPLAYERS + 1];
+static int g_PropsAtRoundStart;
 
 void Events_Init()
 {
@@ -41,12 +25,7 @@ static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBr
 	TFTeam team = TF2_GetClientTeam(client);
 
 	if (team == TFTeam_Props)
-	{
 		AcceptEntityInput(client, "DisableShadow");
-
-		// Some things, like setting conditions, only works with a delay
-		PSM_CreateTimer(0.1, Timer_PropPostSpawn, GetClientSerial(client));
-	}
 
 	SetEntityGravity(client, ph_gravity_modifier.FloatValue);
 }
@@ -62,13 +41,12 @@ static void OnGameEvent_player_death(Event event, const char[] name, bool dontBr
 		// Nerf health reward for props
 		int healthToAdd;
 		if (TF2_GetClientTeam(attacker) == TFTeam_Props)
-			healthToAdd = Min(GetPlayerMaxHealth(victim) / 2, ph_prop_max_health.IntValue - GetEntityHealth(attacker));
+			healthToAdd = Min(PHPlayer(victim).GetMaxHealth() / 2, ph_prop_max_health.IntValue - GetEntityHealth(attacker));
 		else
-			healthToAdd = GetPlayerMaxHealth(victim);
+			healthToAdd = PHPlayer(victim).GetMaxHealth();
 		
 		if (healthToAdd > 0)
 		{
-			// Give the attacker some health back
 			AddEntityHealth(attacker, healthToAdd);
 			
 			// The assister gets a bit of health as well
@@ -95,16 +73,16 @@ static void OnGameEvent_player_team(Event event, const char[] name, bool dontBro
 	// The event fires before the team changes
 	TFTeam team = view_as<TFTeam>(event.GetInt("team"));
 
-	if (team == TFTeam_Props)
-		PHPlayer(client).WasPropThisRound = true;
+	if (team == TFTeam_Props || (g_InSetup && view_as<TFTeam>(event.GetInt("oldteam")) == TFTeam_Spectator))
+		PHPlayer(client).CanSpawnInSetup = false;
 
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "base_boss")) != -1)
 	{
-		if (IsFakeProp(entity) || IsDecoy(entity))
+		if (IsLockedProp(entity) || IsDecoy(entity))
 			CFakeProp(entity).UpdateCollisionGroup(client, team);
 
-		if (IsFakeProp(entity))
+		if (IsLockedProp(entity))
 			CFakeProp(entity).UpdateTransmit(client, team);
 	}
 }
@@ -122,7 +100,6 @@ static void OnGameEvent_post_inventory_application(Event event, const char[] nam
 	}
 	else if (TF2_GetClientTeam(client) == TFTeam_Hunters)
 	{
-		// Generate a Grappling Hook for the Hunters
 		Handle item = TF2Items_CreateItem(PRESERVE_ATTRIBUTES);
 		
 		char classname[64];
@@ -146,7 +123,7 @@ static void OnGameEvent_teamplay_round_start(Event event, const char[] name, boo
 	g_InSetup = false;
 	g_IsLastPropStanding = false;
 	
-	KillControlPointBonusTimer();
+	delete g_ControlPointBonusTimer;
 	
 	// Start a truce to avoid murder before the round even started
 	GameRules_SetProp("m_bTruceActive", ph_setup_truce.BoolValue);
@@ -159,7 +136,13 @@ static void OnGameEvent_teamplay_round_start(Event event, const char[] name, boo
 
 static void OnGameEvent_teamplay_round_win(Event event, const char[] name, bool dontBroadcast)
 {
-	KillControlPointBonusTimer();
+	g_InSetup = false;
+	
+	int timer = EntRefToEntIndex(g_RoundTimer);
+	if (timer != -1)
+		AcceptEntityInput(timer, "Pause");
+	
+	delete g_ControlPointBonusTimer;
 	SDKHooks_SetControlPointGlowsEnabled(false);
 	
 	for (int client = 1; client <= MaxClients; client++)
@@ -181,8 +164,8 @@ static void OnGameEvent_teamplay_round_win(Event event, const char[] name, bool 
 static void OnGameEvent_arena_round_start(Event event, const char[] name, bool dontBroadcast)
 {
 	g_InSetup = true;
+	g_PropsAtRoundStart = 0;
 	
-	// Create the setup and round timer
 	int timer = CreateEntityByName("team_round_timer");
 	if (timer != -1)
 	{
@@ -209,9 +192,16 @@ static void OnGameEvent_arena_round_start(Event event, const char[] name, bool d
 		TFTeam team = TF2_GetClientTeam(client);
 		
 		if (team == TFTeam_Props)
-			PHPlayer(client).WasPropThisRound = true;
+		{
+			PHPlayer(client).CanSpawnInSetup = false;
+			
+			if (IsPlayerAlive(client))
+				g_PropsAtRoundStart++;
+		}
 		else if (team == TFTeam_Hunters && ph_hunter_setup_freeze.BoolValue)
+		{
 			TF2Attrib_AddCustomPlayerAttribute(client, "no_attack", 1.0);
+		}
 	}
 }
 
@@ -276,43 +266,14 @@ void ClearPropReveal(int client)
 	SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
 }
 
-static void Timer_PropPostSpawn(Handle timer, int serial)
-{
-	int client = GetClientFromSerial(serial);
-	if (client != 0)
-	{
-		SetEntProp(client, Prop_Send, "m_bDrawViewmodel", false);
-		
-		// Enable thirdperson
-		SetVariantInt(PHPlayer(client).InForcedTauntCam);
-		AcceptEntityInput(client, "SetForcedTauntCam");
-		
-		// Apply gameplay conditions
-		TF2_AddCondition(client, TFCond_SpawnOutline);
-		
-		if (ph_prop_afterburn_immune.BoolValue)
-			TF2_AddCondition(client, TFCond_AfterburnImmune);
-	}
-}
-
-static void KillControlPointBonusTimer()
-{
-	if (g_ControlPointBonusTimer)
-		PSM_KillTimer(g_ControlPointBonusTimer);
-	
-	g_ControlPointBonusTimer = null;
-}
-
 static Action Timer_RefreshControlPointBonus(Handle timer)
 {
-	if (timer != g_ControlPointBonusTimer)
-		return Plugin_Stop;
-	
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		PHPlayer(client).HasReceivedBonus = false;
 	}
 	
+	SDKHooks_ShowControlPointGlowsToAll();
 	CPrintToChatAll("%s %t", PLUGIN_TAG, "PH_Bonus_Refreshed");
 	
 	return Plugin_Continue;
@@ -322,12 +283,16 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 {
 	g_InSetup = false;
 	
-	// Setup control point bonus
-	g_ControlPointBonusTimer = PSM_CreateTimer(ph_bonus_refresh_interval.FloatValue, Timer_RefreshControlPointBonus, _, TIMER_REPEAT);
+	delete g_ControlPointBonusTimer;
+	g_ControlPointBonusTimer = CreateTimer(ph_bonus_refresh_interval.FloatValue, Timer_RefreshControlPointBonus, _, TIMER_REPEAT);
 	TriggerTimer(g_ControlPointBonusTimer);
 	
 	if (IsSeekingTime())
 		SDKHooks_SetControlPointGlowsEnabled(true);
+	
+	// Props that dropped to one during setup still get the last prop bonus
+	if (g_PropsAtRoundStart > 1 && GetAlivePropCount() == 1)
+		StartLastPropStanding();
 	
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -340,7 +305,6 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 		TF2Attrib_RemoveCustomPlayerAttribute(client, "no_attack");
 	}
 	
-	// Trigger named relays
 	char relayName[64];
 	ph_relay_name.GetString(relayName, sizeof(relayName));
 	
@@ -357,7 +321,6 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 		}
 	}
 	
-	// Open all doors in the map
 	if (ph_open_doors_after_setup.BoolValue)
 	{
 		int door = -1;
@@ -367,7 +330,6 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 		}
 	}
 	
-	// End the truce
 	GameRules_SetProp("m_bTruceActive", false);
 	
 	return Plugin_Continue;
