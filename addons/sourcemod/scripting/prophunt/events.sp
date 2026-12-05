@@ -208,19 +208,7 @@ static void OnGameEvent_arena_round_start(Event event, const char[] name, bool d
 static void RevealProp(int prop)
 {
 	g_IsRevealed[prop] = true;
-
-	SetEdictFlags(prop, GetEdictFlags(prop) | FL_EDICT_ALWAYS);
 	SetEntProp(prop, Prop_Send, "m_bGlowEnabled", true);
-
-	// An annotation only follows entities that the client has already received
-	PSM_CreateTimer(REVEAL_ANNOTATION_DELAY, Timer_ShowRevealAnnotation, GetClientSerial(prop));
-}
-
-static void Timer_ShowRevealAnnotation(Handle timer, int serial)
-{
-	int prop = GetClientFromSerial(serial);
-	if (prop == 0 || !g_IsRevealed[prop])
-		return;
 
 	Event annotation = CreateEvent("show_annotation");
 	if (!annotation)
@@ -230,15 +218,16 @@ static void Timer_ShowRevealAnnotation(Handle timer, int serial)
 	PHPlayer(prop).GetEffectiveModelName(model, sizeof(model));
 	GetModelTidyName(model, model, sizeof(model));
 
-	float origin[3];
+	float origin[3], maxs[3];
 	GetClientAbsOrigin(prop, origin);
+	GetClientMaxs(prop, maxs);
+	origin[2] += maxs[2];
 
 	annotation.SetInt("id", prop);
-	annotation.SetInt("follow_entindex", prop);
 	annotation.SetFloat("worldPosX", origin[0]);
 	annotation.SetFloat("worldPosY", origin[1]);
 	annotation.SetFloat("worldPosZ", origin[2]);
-	annotation.SetFloat("lifetime", mp_bonusroundtime.FloatValue - REVEAL_ANNOTATION_DELAY);
+	annotation.SetFloat("lifetime", mp_bonusroundtime.FloatValue);
 	annotation.SetBool("show_effect", true);
 
 	for (int client = 1; client <= MaxClients; client++)
@@ -262,7 +251,6 @@ void ClearPropReveal(int client)
 		return;
 
 	g_IsRevealed[client] = false;
-	SetEdictFlags(client, GetEdictFlags(client) & ~FL_EDICT_ALWAYS);
 	SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
 }
 
