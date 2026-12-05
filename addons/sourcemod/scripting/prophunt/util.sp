@@ -21,8 +21,11 @@ void SetFreecamNetworking(int client, bool freecam)
 {
 	if (freecam)
 	{
-		SafeProxy_SetPropVectorCallback(client, "tfnonlocaldata.m_vecOrigin", SafeProxyCallback_FreecamOrigin);
-		SafeProxy_SetPropFloatCallback(client, "tfnonlocaldata.m_vecOrigin[2]", SafeProxyCallback_FreecamOriginZ);
+		// Everyone else sees and spectates the body
+		float origin[3];
+		PHPlayer(client).GetBodyOrigin(origin);
+		SafeProxy_SetPropVector(client, "tfnonlocaldata.m_vecOrigin", origin);
+		SafeProxy_SetPropFloat(client, "tfnonlocaldata.m_vecOrigin[2]", origin[2]);
 
 		// Damage numbers and hit sounds need the player, wherever the camera is
 		SafeProxy_SetTransmit(client, SafeProxyTransmit_Force);
@@ -33,32 +36,6 @@ void SetFreecamNetworking(int client, bool freecam)
 		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin[2]");
 		SafeProxy_UnsetTransmit(client);
 	}
-}
-
-static bool ShouldHideFreecam(int client, int viewer)
-{
-	TFTeam team = TF2_GetClientTeam(viewer);
-	return team > TFTeam_Spectator && team != TF2_GetClientTeam(client);
-}
-
-static Action SafeProxyCallback_FreecamOrigin(int client, const char[] prop, float value[3], int viewer, int element)
-{
-	if (!ShouldHideFreecam(client, viewer))
-		return Plugin_Continue;
-
-	PHPlayer(client).GetBodyOrigin(value);
-	return Plugin_Changed;
-}
-
-static Action SafeProxyCallback_FreecamOriginZ(int client, const char[] prop, float &value, int viewer, int element)
-{
-	if (!ShouldHideFreecam(client, viewer))
-		return Plugin_Continue;
-
-	float origin[3];
-	PHPlayer(client).GetBodyOrigin(origin);
-	value = origin[2];
-	return Plugin_Changed;
 }
 
 bool IsProp(int entity)

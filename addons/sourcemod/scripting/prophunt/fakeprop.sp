@@ -198,10 +198,11 @@ static Action SafeProxyCallback_LockedPropGlowDisabled(int glow, const char[] pr
 static Action SafeProxyCallback_LockedPropEffects(int entity, const char[] prop, int &value, int client, int element)
 {
 	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	if (!IsEntityClient(owner) || PHPlayer(owner).IsInFreecam())
+	if (!IsEntityClient(owner))
 		return Plugin_Continue;
 
-	bool inside = client == owner ? !GetEntProp(owner, Prop_Send, "m_nForceTauntCam") : (GetEntPropEnt(client, Prop_Send, "m_hObserverTarget") == owner && GetEntProp(client, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE);
+	// In-eye observers stay inside the body while its owner flies the camera
+	bool inside = client == owner ? !PHPlayer(owner).IsInFreecam() && !GetEntProp(owner, Prop_Send, "m_nForceTauntCam") :(GetEntPropEnt(client, Prop_Send, "m_hObserverTarget") == owner && GetEntProp(client, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE);
 	if (!inside)
 		return Plugin_Continue;
 

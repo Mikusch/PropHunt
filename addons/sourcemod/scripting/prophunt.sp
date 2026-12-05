@@ -356,6 +356,25 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	return Plugin_Continue;
 }
 
+public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
+{
+	if (!PSM_IsEnabled())
+		return;
+	
+	int mode = GetEntProp(client, Prop_Send, "m_iObserverMode");
+	if (mode != OBS_MODE_IN_EYE && mode != OBS_MODE_CHASE)
+		return;
+	
+	// Keep observers of a freecamming player at the body, where their client sees it
+	int target = GetEntPropEnt(client, Prop_Send, "m_hObserverTarget");
+	if (!IsEntityClient(target) || !PHPlayer(target).IsInFreecam())
+		return;
+	
+	float origin[3];
+	PHPlayer(target).GetBodyOrigin(origin);
+	DispatchKeyValueVector(client, "origin", origin);
+}
+
 public Action TF2Items_OnGiveNamedItem(int client, char[] classname, int itemDefIndex, Handle &item)
 {
 	if (!PSM_IsEnabled())
