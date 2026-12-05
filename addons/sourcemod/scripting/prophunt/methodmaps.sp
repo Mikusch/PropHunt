@@ -171,9 +171,6 @@ methodmap PHPlayer
 			if (!ph_prop_freecam_enabled.BoolValue || !this.PropLockEnabled)
 				return false;
 
-			if (GetEntityFlags(client) & FL_DUCKING)
-				return false;
-
 			SetEntityMoveType(client, MOVETYPE_NOCLIP);
 
 			SetVariantInt(false);

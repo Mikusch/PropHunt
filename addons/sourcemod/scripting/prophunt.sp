@@ -346,10 +346,15 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		}
 	}
 	
-	// Sprays would come from the camera
-	if (impulse == 201 && PHPlayer(client).IsInFreecam())
+	if (PHPlayer(client).IsInFreecam())
 	{
-		impulse = 0;
+		if (GetEntityFlags(client) & FL_DUCKING)
+			buttons |= IN_DUCK;
+		
+		// Sprays would come from the camera
+		if (impulse == 201)
+			impulse = 0;
+		
 		return Plugin_Changed;
 	}
 	
