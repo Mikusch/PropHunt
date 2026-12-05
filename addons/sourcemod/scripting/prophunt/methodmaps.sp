@@ -298,7 +298,7 @@ methodmap PHPlayer
 		int source = this.IsInFreecam() ? this.LockedProp.index : this.entindex;
 		
 		char sample[PLATFORM_MAX_PATH];
-		int channel = SNDCHAN_STATIC, level = SNDLEVEL_NORMAL, pitch = SNDPITCH_NORMAL;
+		int channel = SNDCHAN_STATIC, level, pitch = SNDPITCH_NORMAL;
 		float volume = SNDVOL_NORMAL;
 		
 		if (GetGameSoundParams(TAUNT_SOUND, channel, level, volume, pitch, sample, sizeof(sample), source))
@@ -307,14 +307,14 @@ methodmap PHPlayer
 			pitch += GetRandomInt(-10, 10);
 		}
 		
-		Action result = Forward_OnPlayerTaunt(this.entindex, sample, sizeof(sample), channel, level, volume, pitch);
+		Action result = Forward_OnPlayerTaunt(this.entindex, sample, sizeof(sample), channel, volume, pitch);
 		if (result >= Plugin_Handled || !sample[0])
 			return;
 		
 		if (result == Plugin_Changed)
 			PrecacheSound(sample);
 		
-		EmitSoundToAll(sample, source, channel, level, _, volume, pitch);
+		EmitSoundToAll(sample, source, channel, SNDLEVEL_MINIBIKE, _, volume, pitch);
 		
 		this.NextTauntTime = GetGameTime() + ph_taunt_cooldown.FloatValue;
 	}
