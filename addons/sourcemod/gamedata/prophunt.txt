@@ -94,6 +94,13 @@
 				"linux64"	"157"
 				"windows64"	"156"
 			}
+			"CTFPlayer::WantsLagCompensationOnEntity"
+			{
+				"linux"		"336"
+				"windows"	"335"
+				"linux64"	"336"
+				"windows64"	"335"
+			}
 			"CTFWeaponBaseGrenadeProj::Explode"
 			{
 				"linux"		"237"
@@ -237,6 +244,28 @@
 					"bitsDamageType"
 					{
 						"type"	"int"
+					}
+				}
+			}
+			"CTFPlayer::WantsLagCompensationOnEntity"
+			{
+				"offset"	"CTFPlayer::WantsLagCompensationOnEntity"
+				"hooktype"	"entity"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"pPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"pCmd"
+					{
+						"type"	"objectptr"
+					}
+					"pEntityTransmitBits"
+					{
+						"type"	"objectptr"
 					}
 				}
 			}

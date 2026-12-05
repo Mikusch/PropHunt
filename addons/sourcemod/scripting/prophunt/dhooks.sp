@@ -2,6 +2,7 @@
 #pragma newdecls required
 
 static DynamicHook g_CBaseEntity_TakeHealth;
+static DynamicHook g_CTFPlayer_WantsLagCompensationOnEntity;
 static DynamicHook g_CTFWeaponBaseGun_FireProjectile;
 static DynamicHook g_CTFWeaponBaseMelee_Smack;
 static DynamicHook g_CTFWeaponBaseGrenadeProj_Explode;
@@ -16,6 +17,7 @@ void DHooks_Init()
 	PSM_AddDynamicDetourFromConf("CTFPlayer::TeamFortress_CalculateMaxSpeed", _, CTFPlayer_TeamFortress_CalculateMaxSpeed_Post, .required = false);
 
 	g_CBaseEntity_TakeHealth = PSM_AddDynamicHookFromConf("CBaseEntity::TakeHealth", .required = false);
+	g_CTFPlayer_WantsLagCompensationOnEntity = PSM_AddDynamicHookFromConf("CTFPlayer::WantsLagCompensationOnEntity", .required = false);
 	g_CTFWeaponBaseGun_FireProjectile = PSM_AddDynamicHookFromConf("CTFWeaponBaseGun::FireProjectile", .required = false);
 	g_CTFWeaponBaseMelee_Smack = PSM_AddDynamicHookFromConf("CTFWeaponBaseMelee::Smack", .required = false);
 	g_CTFWeaponBaseGrenadeProj_Explode = PSM_AddDynamicHookFromConf("CTFWeaponBaseGrenadeProj::Explode", .required = false);
@@ -26,6 +28,7 @@ void DHooks_OnEntityCreated(int entity)
 	if (IsEntityClient(entity))
 	{
 		PSM_DHookEntity(g_CBaseEntity_TakeHealth, Hook_Pre, entity, CTFPlayer_TakeHealth_Pre);
+		PSM_DHookEntity(g_CTFPlayer_WantsLagCompensationOnEntity, Hook_Pre, entity, CTFPlayer_WantsLagCompensationOnEntity_Pre);
 	}
 	else if (IsCTFWeaponBaseGun(entity))
 	{
@@ -102,6 +105,16 @@ static MRESReturn CTFPlayer_TeamFortress_CalculateMaxSpeed_Post(int client, DHoo
 	}
 	
 	return MRES_Ignored;
+}
+
+static MRESReturn CTFPlayer_WantsLagCompensationOnEntity_Pre(int player, DHookReturn ret, DHookParam params)
+{
+	// The camera can't be hit, and a failed restore leaves it stuck in walls
+	if (!PHPlayer(params.Get(1)).IsInFreecam())
+		return MRES_Ignored;
+	
+	ret.Value = false;
+	return MRES_Supercede;
 }
 
 static MRESReturn CTFPlayer_TakeHealth_Pre(int player, DHookReturn ret, DHookParam params)
