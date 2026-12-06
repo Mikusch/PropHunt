@@ -330,7 +330,7 @@ static void BreakDecoy(int decoy, int attacker)
 	EmitGameSoundToAll(DECOY_BREAK_SOUND, SOUND_FROM_WORLD, .origin = center);
 	TE_TFParticleEffect(DECOY_BREAK_PARTICLE, center);
 
-	if (ph_prop_decoy_stun_duration.FloatValue > 0.0)
+	if (ph_prop_decoy_stun_duration.FloatValue > 0.0 && GameRules_GetRoundState() == RoundState_Stalemate)
 		TF2_StunPlayer(attacker, ph_prop_decoy_stun_duration.FloatValue, 1.0, TF_STUNFLAGS_LOSERSTATE);
 
 	CFakeProp(decoy).Destroy();
