@@ -1,8 +1,6 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-static PHPropType g_aPlayerStatsPropType[MAXPLAYERS + 1];
-static int g_aPlayerStatsPropIndex[MAXPLAYERS + 1];
 static int g_aPlayerStatsLockedProp[MAXPLAYERS + 1];
 static bool g_aPlayerStatsPropLockEnabled[MAXPLAYERS + 1];
 static bool g_aPlayerStatsInForcedTauntCam[MAXPLAYERS + 1];
@@ -26,30 +24,6 @@ methodmap PHPlayer
 		public get()
 		{
 			return view_as<int>(this);
-		}
-	}
-	
-	property PHPropType PropType
-	{
-		public get()
-		{
-			return g_aPlayerStatsPropType[this.entindex];
-		}
-		public set(PHPropType type)
-		{
-			g_aPlayerStatsPropType[this.entindex] = type;
-		}
-	}
-	
-	property int PropIndex
-	{
-		public get()
-		{
-			return g_aPlayerStatsPropIndex[this.entindex];
-		}
-		public set(int index)
-		{
-			g_aPlayerStatsPropIndex[this.entindex] = index;
 		}
 	}
 	
@@ -403,8 +377,6 @@ methodmap PHPlayer
 
 	public void Reset()
 	{
-		this.PropType = Prop_None;
-		this.PropIndex = -1;
 		this.InForcedTauntCam = true;
 		this.HasReceivedBonus = false;
 		this.CanSpawnInSetup = true;

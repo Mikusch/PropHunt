@@ -715,9 +715,6 @@ void SetCustomModel(int client, const char[] model, PHPropType type, int index)
 	
 	ClearCustomModel(client);
 	
-	PHPlayer(client).PropType = type;
-	PHPlayer(client).PropIndex = index;
-	
 	SetVariantString(model);
 	AcceptEntityInput(client, "SetCustomModel");
 	
@@ -765,9 +762,6 @@ void SetCustomModel(int client, const char[] model, PHPropType type, int index)
 
 void ClearCustomModel(int client, bool notify = false)
 {
-	PHPlayer(client).PropType = Prop_None;
-	PHPlayer(client).PropIndex = -1;
-	
 	TF2Attrib_RemoveCustomPlayerAttribute(client, "max health additive bonus");
 	
 	SetVariantString("");

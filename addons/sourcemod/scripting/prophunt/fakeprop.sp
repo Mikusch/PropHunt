@@ -206,7 +206,7 @@ static Action SafeProxyCallback_LockedPropEffects(int entity, const char[] prop,
 		return Plugin_Continue;
 
 	// In-eye observers stay inside the body while its owner flies the camera
-	bool inside = client == owner ? !PHPlayer(owner).IsInFreecam() && !GetEntProp(owner, Prop_Send, "m_nForceTauntCam") :(GetEntPropEnt(client, Prop_Send, "m_hObserverTarget") == owner && GetEntProp(client, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE);
+	bool inside = client == owner ? !PHPlayer(owner).IsInFreecam() && !GetEntProp(owner, Prop_Send, "m_nForceTauntCam") : (GetEntPropEnt(client, Prop_Send, "m_hObserverTarget") == owner && GetEntProp(client, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE);
 	if (!inside)
 		return Plugin_Continue;
 

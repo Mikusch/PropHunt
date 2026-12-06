@@ -109,7 +109,6 @@ enum
 	SF_TRIGGER_DISALLOW_BOTS                = 0x1000,   // Bots are not allowed to fire this trigger
 };
 
-
 enum
 {
 	LOADOUT_POSITION_INVALID = -1,
