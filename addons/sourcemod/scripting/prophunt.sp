@@ -894,7 +894,7 @@ void StartLastPropStanding(int leavingProp = 0)
 		if (team == TFTeam_Hunters)
 		{
 			if (stunDuration > 0.0)
-				TF2_StunPlayer(client, stunDuration, 1.0, TF_STUNFLAGS_LOSERSTATE);
+				TF2_StunPlayer(client, stunDuration, 0.0, TF_STUNFLAGS_LOSERSTATE);
 		}
 		else if (team == TFTeam_Props)
 		{
