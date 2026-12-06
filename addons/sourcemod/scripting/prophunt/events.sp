@@ -278,9 +278,7 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 	if (IsSeekingTime())
 		SDKHooks_SetControlPointGlowsEnabled(true);
 	
-	// Props that dropped to one during setup still get the last prop bonus
-	if (g_PropsAtRoundStart > 1 && GetAlivePropCount() == 1)
-		StartLastPropStanding();
+	RequestFrame(RequestFrameCallback_CheckLastPropAfterSetup);
 	
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -328,4 +326,13 @@ static Action EntityOutput_OnFinished(const char[] output, int caller, int activ
 	SetWinningTeam(TFTeam_Props);
 	
 	return Plugin_Continue;
+}
+
+static void RequestFrameCallback_CheckLastPropAfterSetup()
+{
+	if (!PSM_IsEnabled() || g_IsLastPropStanding || !IsSeekingTime())
+		return;
+	
+	if (g_PropsAtRoundStart > 1 && GetAlivePropCount() == 1)
+		StartLastPropStanding();
 }
