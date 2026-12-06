@@ -155,10 +155,14 @@ methodmap CFakeProp
 	public bool IsObstructed()
 	{
 		int owner = GetEntPropEnt(this.index, Prop_Send, "m_hOwnerEntity");
+		int team = GetEntProp(this.index, Prop_Send, "m_iTeamNum");
 
 		for (int client = 1; client <= MaxClients; client++)
 		{
 			if (client == owner || !IsClientInGame(client) || !IsPlayerAlive(client))
+				continue;
+
+			if (tf_avoidteammates.BoolValue && GetClientTeam(client) == team)
 				continue;
 
 			float origin[3], mins[3], maxs[3];
