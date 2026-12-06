@@ -2,6 +2,7 @@
 #pragma newdecls required
 
 static bool g_IsRevealed[MAXPLAYERS + 1];
+static bool g_IsSwitchingTeams[MAXPLAYERS + 1];
 static int g_PropsAtRoundStart;
 
 void Events_Init()
@@ -19,6 +20,7 @@ static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBr
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 
+	g_IsSwitchingTeams[client] = false;
 	PHPlayer(client).TogglePropLock(false, false);
 	ClearPropReveal(client);
 	
@@ -56,7 +58,11 @@ static void OnGameEvent_player_death(Event event, const char[] name, bool dontBr
 	}
 	
 	PHPlayer(victim).TogglePropLock(false, false);
-	CheckLastPropStanding(victim);
+	
+	if (!g_IsSwitchingTeams[victim])
+		CheckLastPropStanding(victim);
+	
+	g_IsSwitchingTeams[victim] = false;
 }
 
 static void OnGameEvent_player_team(Event event, const char[] name, bool dontBroadcast)
@@ -72,6 +78,12 @@ static void OnGameEvent_player_team(Event event, const char[] name, bool dontBro
 
 	// The event fires before the team changes
 	TFTeam team = view_as<TFTeam>(event.GetInt("team"));
+
+	if (IsPlayerAlive(client))
+	{
+		CheckLastPropStanding(client);
+		g_IsSwitchingTeams[client] = true;
+	}
 
 	if (team == TFTeam_Props || (g_InSetup && view_as<TFTeam>(event.GetInt("oldteam")) == TFTeam_Spectator))
 		PHPlayer(client).CanSpawnInSetup = false;
