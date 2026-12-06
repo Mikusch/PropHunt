@@ -14,6 +14,7 @@ void DHooks_Init()
 	PSM_AddDynamicDetourFromConf("CTFProjectile_GrapplingHook::HookTarget", CTFProjectile_GrapplingHook_HookTarget_Pre, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPlayerShared::Heal", CTFPlayerShared_Heal_Pre, _, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPistol_ScoutPrimary::Push", CTFPistol_ScoutPrimary_Push_Pre, CTFPistol_ScoutPrimary_Push_Post, .required = false);
+	PSM_AddDynamicDetourFromConf("CTFMinigun::RingOfFireAttack", CTFMinigun_RingOfFireAttack_Pre, CTFMinigun_RingOfFireAttack_Post, .required = false);
 	PSM_AddDynamicDetourFromConf("CTFPlayer::TeamFortress_CalculateMaxSpeed", _, CTFPlayer_TeamFortress_CalculateMaxSpeed_Post, .required = false);
 
 	g_CBaseEntity_TakeHealth = PSM_AddDynamicHookFromConf("CBaseEntity::TakeHealth", .required = false);
@@ -92,6 +93,25 @@ static MRESReturn CTFPistol_ScoutPrimary_Push_Post(int weapon)
 	int owner = GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity");
 	if (SelfDamage_EndAttack(owner) == 0)
 		SelfDamage_Deal(owner, weapon, 1.0 * ph_hunter_damage_modifier_scoutprimary_push.FloatValue);
+
+	return MRES_Ignored;
+}
+
+static MRESReturn CTFMinigun_RingOfFireAttack_Pre(int weapon, DHookParam params)
+{
+	// It is called on every attack of a spun up minigun and returns early until the ring is due
+	float nextAttackTime = GetEntDataFloat(weapon, GetOffset("CTFMinigun::m_flNextRingOfFireAttackTime"));
+	if (nextAttackTime != 0.0 && nextAttackTime <= GetGameTime())
+		SelfDamage_StartAttack(GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity"));
+
+	return MRES_Ignored;
+}
+
+static MRESReturn CTFMinigun_RingOfFireAttack_Post(int weapon, DHookParam params)
+{
+	int owner = GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity");
+	if (SelfDamage_EndAttack(owner) == 0)
+		SelfDamage_Deal(owner, weapon, float(params.Get(1)) * ph_hunter_damage_modifier_flamethrower.FloatValue);
 
 	return MRES_Ignored;
 }

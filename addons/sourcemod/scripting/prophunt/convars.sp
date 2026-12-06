@@ -18,7 +18,7 @@ void ConVars_Init()
 	ph_taunt_cooldown = CreateConVar("ph_taunt_cooldown", "5.0", "Time between taunts, in seconds.", _, true, 0.0);
 	ph_hunter_damage_modifier_gun = CreateConVar("ph_hunter_damage_modifier_gun", "0.33", "Modifier of self-damage taken from bullets.");
 	ph_hunter_damage_modifier_melee = CreateConVar("ph_hunter_damage_modifier_melee", "0.15", "Modifier of self-damage taken from melees.");
-	ph_hunter_damage_modifier_flamethrower = CreateConVar("ph_hunter_damage_modifier_flamethrower", "0.2", "Modifier of self-damage taken from Flame Throwers.");
+	ph_hunter_damage_modifier_flamethrower = CreateConVar("ph_hunter_damage_modifier_flamethrower", "0.2", "Modifier of self-damage taken from Flame Throwers and the Huo-Long Heater's ring of fire.");
 	ph_hunter_damage_modifier_projectile = CreateConVar("ph_hunter_damage_modifier_projectile", "0.33", "Modifier of self-damage taken from projectiles.");
 	ph_hunter_damage_modifier_scoutprimary_push = CreateConVar("ph_hunter_damage_modifier_scoutprimary_push", "5.0", "Modifier of self-damage taken from the Shortstop's shove ability.");
 	ph_hunter_setup_freeze = CreateConVar("ph_hunter_setup_freeze", "1", "When set, Hunters can not move or attack during setup.");
