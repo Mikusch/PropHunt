@@ -143,6 +143,12 @@ static void OnGameEvent_teamplay_round_start(Event event, const char[] name, boo
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		PHPlayer(client).Reset();
+		
+		if (IsClientInGame(client) && TF2_GetClientTeam(client) == TFTeam_Props)
+		{
+			SetVariantInt(PHPlayer(client).InForcedTauntCam);
+			AcceptEntityInput(client, "SetForcedTauntCam");
+		}
 	}
 }
 
