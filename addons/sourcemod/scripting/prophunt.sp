@@ -438,6 +438,9 @@ void OnPluginStateChanged(bool enabled)
 			PHPlayer(client).TogglePropLock(false, false);
 			ClearPropReveal(client);
 
+			if (TF2_GetClientTeam(client) == TFTeam_Props)
+				HidePropControls(client);
+
 			ClearCustomModel(client);
 			SetEntityGravity(client, 1.0);
 		}
@@ -920,6 +923,12 @@ int GetAlivePropCount()
 	}
 	
 	return count;
+}
+
+void HidePropControls(int client)
+{
+	if (!IsFakeClient(client))
+		PrintKeyHintText(client, "");
 }
 
 static void ShowPropControls(int client)

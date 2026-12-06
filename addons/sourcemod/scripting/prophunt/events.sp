@@ -59,6 +59,9 @@ static void OnGameEvent_player_death(Event event, const char[] name, bool dontBr
 	
 	PHPlayer(victim).TogglePropLock(false, false);
 	
+	if (TF2_GetClientTeam(victim) == TFTeam_Props)
+		HidePropControls(victim);
+	
 	if (!g_IsSwitchingTeams[victim])
 		CheckLastPropStanding(victim);
 	
@@ -78,6 +81,7 @@ static void OnGameEvent_player_team(Event event, const char[] name, bool dontBro
 
 	// The event fires before the team changes
 	TFTeam team = view_as<TFTeam>(event.GetInt("team"));
+	TFTeam oldTeam = view_as<TFTeam>(event.GetInt("oldteam"));
 
 	if (IsPlayerAlive(client))
 	{
@@ -85,8 +89,11 @@ static void OnGameEvent_player_team(Event event, const char[] name, bool dontBro
 		g_IsSwitchingTeams[client] = true;
 	}
 
-	if (team == TFTeam_Props || (g_InSetup && view_as<TFTeam>(event.GetInt("oldteam")) == TFTeam_Spectator))
+	if (team == TFTeam_Props || (g_InSetup && oldTeam == TFTeam_Spectator))
 		PHPlayer(client).CanSpawnInSetup = false;
+
+	if (oldTeam == TFTeam_Props)
+		HidePropControls(client);
 
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "base_boss")) != -1)
