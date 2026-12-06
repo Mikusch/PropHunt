@@ -387,25 +387,6 @@ public Action TF2Items_OnGiveNamedItem(int client, char[] classname, int itemDef
 	return Plugin_Continue;
 }
 
-public void TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemDefIndex, int level, int quality, int entity)
-{
-	if (!PSM_IsEnabled())
-		return;
-	
-	// Nullify cheating attributes
-	if (TF2_GetClientTeam(client) == TFTeam_Hunters)
-	{
-		ArrayList attributes = TF2Econ_GetItemStaticAttributes(itemDefIndex);
-		if (attributes)
-		{
-			int index = attributes.FindValue(ATTRIB_DEFINDEX_SEE_ENEMY_HEALTH);
-			if (index != -1)
-				TF2Attrib_SetByDefIndex(entity, ATTRIB_DEFINDEX_SEE_ENEMY_HEALTH, 0.0);
-		}
-		delete attributes;
-	}
-}
-
 void Precache()
 {
 	AddFileToDownloadsTable("sound/" ... LAST_PROP_SOUND);

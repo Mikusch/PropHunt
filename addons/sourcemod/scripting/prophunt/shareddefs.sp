@@ -3,8 +3,7 @@
 
 #define PLUGIN_TAG	"[{orange}PropHunt{default}]"
 
-#define ITEM_DEFINDEX_GRAPPLINGHOOK			1152
-#define ATTRIB_DEFINDEX_SEE_ENEMY_HEALTH	269
+#define ITEM_DEFINDEX_GRAPPLINGHOOK	1152
 
 #define ZERO_VECTOR	{ 0.0, 0.0, 0.0 }
 #define DOWN_VECTOR	{ 90.0, 0.0, 0.0 }
