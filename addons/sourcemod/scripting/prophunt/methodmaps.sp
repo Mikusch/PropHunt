@@ -11,6 +11,8 @@ static bool g_aPlayerStatsCanSpawnInSetup[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextTauntTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsNextDecoyTime[MAXPLAYERS + 1];
 static float g_aPlayerStatsLockOrigin[MAXPLAYERS + 1][3];
+static bool g_aPlayerStatsBodyDucked[MAXPLAYERS + 1];
+static float g_aPlayerStatsBodyViewOffset[MAXPLAYERS + 1][3];
 
 methodmap PHPlayer
 {
@@ -171,6 +173,9 @@ methodmap PHPlayer
 			if (!ph_prop_freecam_enabled.BoolValue || !this.PropLockEnabled)
 				return false;
 
+			g_aPlayerStatsBodyDucked[client] = (GetEntityFlags(client) & FL_DUCKING) != 0;
+			GetEntPropVector(client, Prop_Data, "m_vecViewOffset", g_aPlayerStatsBodyViewOffset[client]);
+
 			SetEntityMoveType(client, MOVETYPE_NOCLIP);
 
 			SetVariantInt(false);
@@ -182,6 +187,14 @@ methodmap PHPlayer
 		{
 			this.ReturnToBody();
 			SetEntityMoveType(client, MOVETYPE_NONE);
+
+			if (g_aPlayerStatsBodyDucked[client])
+			{
+				SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
+				SetEntProp(client, Prop_Send, "m_bDucked", true);
+				SetEntProp(client, Prop_Send, "m_bDucking", false);
+				SetEntPropVector(client, Prop_Data, "m_vecViewOffset", g_aPlayerStatsBodyViewOffset[client]);
+			}
 
 			SetVariantInt(this.InForcedTauntCam);
 			AcceptEntityInput(client, "SetForcedTauntCam");
