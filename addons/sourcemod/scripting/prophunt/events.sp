@@ -141,6 +141,7 @@ static void OnGameEvent_teamplay_round_start(Event event, const char[] name, boo
 {
 	g_InSetup = false;
 	g_IsLastPropStanding = false;
+	g_SetupSpawnBlockedAccounts.Clear();
 	
 	delete g_ControlPointBonusTimer;
 	

@@ -24,6 +24,7 @@ bool g_IsLastPropStanding;
 bool g_InHealthKitTouch;
 int g_RoundTimer = INVALID_ENT_REFERENCE;
 ArrayList g_Decoys;
+ArrayList g_SetupSpawnBlockedAccounts;
 Handle g_StaticPropInfoTimer;
 Handle g_PropUpdateTimer;
 Handle g_ChatTipTimer;
@@ -117,6 +118,7 @@ public void OnPluginStart()
 	
 	g_PropConfigs = new ArrayList(sizeof(PropConfig));
 	g_Decoys = new ArrayList();
+	g_SetupSpawnBlockedAccounts = new ArrayList();
 	
 	ReadPropConfig();
 }
@@ -233,10 +235,26 @@ public void OnClientPutInServer(int client)
 		tf_arena_round_time.ReplicateToClient(client, "1");
 }
 
+public void OnClientPostAdminCheck(int client)
+{
+	if (!PSM_IsEnabled())
+		return;
+	
+	if (g_InSetup && g_SetupSpawnBlockedAccounts.FindValue(GetSteamAccountID(client)) != -1)
+		PHPlayer(client).CanSpawnInSetup = false;
+}
+
 public void OnClientDisconnect(int client)
 {
 	if (!PSM_IsEnabled())
 		return;
+	
+	if (g_InSetup && IsClientInGame(client) && (!PHPlayer(client).CanSpawnInSetup || TF2_GetClientTeam(client) == TFTeam_Spectator))
+	{
+		int account = GetSteamAccountID(client);
+		if (account != 0)
+			g_SetupSpawnBlockedAccounts.Push(account);
+	}
 	
 	CheckLastPropStanding(client);
 	PHPlayer(client).TogglePropLock(false, false);
