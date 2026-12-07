@@ -1,16 +1,16 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-static int g_aPlayerStatsLockedProp[MAXPLAYERS + 1];
-static bool g_aPlayerStatsPropLockEnabled[MAXPLAYERS + 1];
-static bool g_aPlayerStatsInForcedTauntCam[MAXPLAYERS + 1];
-static bool g_aPlayerStatsHasReceivedBonus[MAXPLAYERS + 1];
-static bool g_aPlayerStatsCanSpawnInSetup[MAXPLAYERS + 1];
-static float g_aPlayerStatsNextTauntTime[MAXPLAYERS + 1];
-static float g_aPlayerStatsNextDecoyTime[MAXPLAYERS + 1];
-static float g_aPlayerStatsLockOrigin[MAXPLAYERS + 1][3];
-static bool g_aPlayerStatsBodyDucked[MAXPLAYERS + 1];
-static float g_aPlayerStatsBodyViewOffset[MAXPLAYERS + 1][3];
+static int g_PlayerLockedProp[MAXPLAYERS + 1];
+static bool g_PlayerPropLockEnabled[MAXPLAYERS + 1];
+static bool g_PlayerInForcedTauntCam[MAXPLAYERS + 1];
+static bool g_PlayerHasReceivedBonus[MAXPLAYERS + 1];
+static bool g_PlayerCanSpawnInSetup[MAXPLAYERS + 1];
+static float g_PlayerNextTauntTime[MAXPLAYERS + 1];
+static float g_PlayerNextDecoyTime[MAXPLAYERS + 1];
+static float g_PlayerLockOrigin[MAXPLAYERS + 1][3];
+static bool g_PlayerBodyDucked[MAXPLAYERS + 1];
+static float g_PlayerBodyViewOffset[MAXPLAYERS + 1][3];
 
 methodmap PHPlayer
 {
@@ -31,12 +31,12 @@ methodmap PHPlayer
 	{
 		public get()
 		{
-			int ref = g_aPlayerStatsLockedProp[this.entindex];
+			int ref = g_PlayerLockedProp[this.entindex];
 			return CFakeProp(ref != 0 ? EntRefToEntIndex(ref) : -1);
 		}
 		public set(CFakeProp prop)
 		{
-			g_aPlayerStatsLockedProp[this.entindex] = prop.IsValid() ? EntIndexToEntRef(prop.index) : 0;
+			g_PlayerLockedProp[this.entindex] = prop.IsValid() ? EntIndexToEntRef(prop.index) : 0;
 		}
 	}
 	
@@ -44,11 +44,11 @@ methodmap PHPlayer
 	{
 		public get()
 		{
-			return g_aPlayerStatsPropLockEnabled[this.entindex];
+			return g_PlayerPropLockEnabled[this.entindex];
 		}
 		public set(bool enabled)
 		{
-			g_aPlayerStatsPropLockEnabled[this.entindex] = enabled;
+			g_PlayerPropLockEnabled[this.entindex] = enabled;
 		}
 	}
 	
@@ -56,11 +56,11 @@ methodmap PHPlayer
 	{
 		public get()
 		{
-			return g_aPlayerStatsInForcedTauntCam[this.entindex];
+			return g_PlayerInForcedTauntCam[this.entindex];
 		}
 		public set(bool inForcedTauntCam)
 		{
-			g_aPlayerStatsInForcedTauntCam[this.entindex] = inForcedTauntCam;
+			g_PlayerInForcedTauntCam[this.entindex] = inForcedTauntCam;
 		}
 	}
 	
@@ -68,11 +68,11 @@ methodmap PHPlayer
 	{
 		public get()
 		{
-			return g_aPlayerStatsHasReceivedBonus[this.entindex];
+			return g_PlayerHasReceivedBonus[this.entindex];
 		}
 		public set(bool hasReceivedBonus)
 		{
-			g_aPlayerStatsHasReceivedBonus[this.entindex] = hasReceivedBonus;
+			g_PlayerHasReceivedBonus[this.entindex] = hasReceivedBonus;
 		}
 	}
 	
@@ -80,11 +80,11 @@ methodmap PHPlayer
 	{
 		public get()
 		{
-			return g_aPlayerStatsCanSpawnInSetup[this.entindex];
+			return g_PlayerCanSpawnInSetup[this.entindex];
 		}
 		public set(bool canSpawnInSetup)
 		{
-			g_aPlayerStatsCanSpawnInSetup[this.entindex] = canSpawnInSetup;
+			g_PlayerCanSpawnInSetup[this.entindex] = canSpawnInSetup;
 		}
 	}
 	
@@ -92,11 +92,11 @@ methodmap PHPlayer
 	{
 		public get()
 		{
-			return g_aPlayerStatsNextTauntTime[this.entindex];
+			return g_PlayerNextTauntTime[this.entindex];
 		}
 		public set(float time)
 		{
-			g_aPlayerStatsNextTauntTime[this.entindex] = time;
+			g_PlayerNextTauntTime[this.entindex] = time;
 		}
 	}
 	
@@ -104,11 +104,11 @@ methodmap PHPlayer
 	{
 		public get()
 		{
-			return g_aPlayerStatsNextDecoyTime[this.entindex];
+			return g_PlayerNextDecoyTime[this.entindex];
 		}
 		public set(float time)
 		{
-			g_aPlayerStatsNextDecoyTime[this.entindex] = time;
+			g_PlayerNextDecoyTime[this.entindex] = time;
 		}
 	}
 
@@ -125,14 +125,14 @@ methodmap PHPlayer
 	public void GetBodyOrigin(float origin[3])
 	{
 		if (this.PropLockEnabled)
-			origin = g_aPlayerStatsLockOrigin[this.entindex];
+			origin = g_PlayerLockOrigin[this.entindex];
 		else
 			GetClientAbsOrigin(this.entindex, origin);
 	}
 
 	public void ReturnToBody()
 	{
-		TeleportEntity(this.entindex, g_aPlayerStatsLockOrigin[this.entindex], NULL_VECTOR, ZERO_VECTOR);
+		TeleportEntity(this.entindex, g_PlayerLockOrigin[this.entindex], NULL_VECTOR, ZERO_VECTOR);
 	}
 
 	public bool ToggleFreecam(bool toggle)
@@ -147,8 +147,8 @@ methodmap PHPlayer
 			if (!ph_prop_freecam_enabled.BoolValue || !this.PropLockEnabled)
 				return false;
 
-			g_aPlayerStatsBodyDucked[client] = (GetEntityFlags(client) & FL_DUCKING) != 0;
-			GetEntPropVector(client, Prop_Data, "m_vecViewOffset", g_aPlayerStatsBodyViewOffset[client]);
+			g_PlayerBodyDucked[client] = (GetEntityFlags(client) & FL_DUCKING) != 0;
+			GetEntPropVector(client, Prop_Data, "m_vecViewOffset", g_PlayerBodyViewOffset[client]);
 
 			SetEntityMoveType(client, MOVETYPE_NOCLIP);
 
@@ -162,12 +162,12 @@ methodmap PHPlayer
 			this.ReturnToBody();
 			SetEntityMoveType(client, MOVETYPE_NONE);
 
-			if (g_aPlayerStatsBodyDucked[client])
+			if (g_PlayerBodyDucked[client])
 			{
 				SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
 				SetEntProp(client, Prop_Send, "m_bDucked", true);
 				SetEntProp(client, Prop_Send, "m_bDucking", false);
-				SetEntPropVector(client, Prop_Data, "m_vecViewOffset", g_aPlayerStatsBodyViewOffset[client]);
+				SetEntPropVector(client, Prop_Data, "m_vecViewOffset", g_PlayerBodyViewOffset[client]);
 			}
 
 			SetVariantInt(this.InForcedTauntCam);
@@ -194,7 +194,7 @@ methodmap PHPlayer
 				return false;
 			}
 
-			GetClientAbsOrigin(client, g_aPlayerStatsLockOrigin[client]);
+			GetClientAbsOrigin(client, g_PlayerLockOrigin[client]);
 
 			CFakeProp prop = CFakeProp.CreateFromPlayer(this);
 			if (!prop.IsValid())
