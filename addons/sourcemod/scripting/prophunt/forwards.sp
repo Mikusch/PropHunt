@@ -3,11 +3,13 @@
 
 static GlobalForward g_ForwardOnPlayerDisguised;
 static GlobalForward g_ForwardOnPlayerTaunt;
+static GlobalForward g_ForwardOnDecoyDestroyed;
 
 void Forwards_Init()
 {
 	g_ForwardOnPlayerDisguised = new GlobalForward("PropHunt_OnPlayerDisguised", ET_Ignore, Param_Cell, Param_String);
 	g_ForwardOnPlayerTaunt = new GlobalForward("PropHunt_OnPlayerTaunt", ET_Hook, Param_Cell, Param_String, Param_Cell, Param_CellByRef, Param_FloatByRef, Param_CellByRef);
+	g_ForwardOnDecoyDestroyed = new GlobalForward("PropHunt_OnDecoyDestroyed", ET_Ignore, Param_Cell, Param_Cell);
 }
 
 void Forward_OnPlayerDisguised(int client, const char[] model)
@@ -43,6 +45,14 @@ Action Forward_OnPlayerTaunt(int client, char[] sample, int maxlength, int &chan
 		volume = newVolume;
 		pitch = newPitch;
 	}
-	
+
 	return result;
+}
+
+void Forward_OnDecoyDestroyed(int client, int attacker)
+{
+	Call_StartForward(g_ForwardOnDecoyDestroyed);
+	Call_PushCell(client);
+	Call_PushCell(attacker);
+	Call_Finish();
 }

@@ -26,6 +26,21 @@ forward void PropHunt_OnPlayerDisguised(int client, const char[] model);
  */
 forward Action PropHunt_OnPlayerTaunt(int client, char[] sample, int maxlength, int &channel, float &volume, int &pitch);
 
+/**
+ * Called when a Hunter destroys a prop's decoy.
+ *
+ * @param client		The client index of the prop who placed the decoy.
+ * @param attacker		The client index of the Hunter.
+ */
+forward void PropHunt_OnDecoyDestroyed(int client, int attacker);
+
+/**
+ * Returns whether Hunters are seeking, which is during the round once setup has ended.
+ *
+ * @return		True if Hunters are seeking.
+ */
+native bool PropHunt_IsSeekingTime();
+
 public SharedPlugin __pl_prophunt =
 {
 	name = "prophunt",
@@ -36,3 +51,10 @@ public SharedPlugin __pl_prophunt =
 	required = 0,
 #endif
 };
+
+#if !defined REQUIRE_PLUGIN
+public void __pl_prophunt_SetNTVOptional()
+{
+	MarkNativeAsOptional("PropHunt_IsSeekingTime");
+}
+#endif

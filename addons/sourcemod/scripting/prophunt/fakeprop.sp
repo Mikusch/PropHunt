@@ -326,7 +326,10 @@ static void BreakDecoy(int decoy, int attacker)
 
 	int owner = GetEntPropEnt(decoy, Prop_Send, "m_hOwnerEntity");
 	if (IsEntityClient(owner) && IsClientInGame(owner))
+	{
 		PrintHintText(owner, "%t", "PH_Decoy_Destroyed");
+		Forward_OnDecoyDestroyed(owner, attacker);
+	}
 
 	float center[3];
 	SDKCall_CBaseEntity_WorldSpaceCenter(decoy, center);

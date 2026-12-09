@@ -75,6 +75,7 @@ ConVar tf_avoidteammates;
 #include "prophunt/dhooks.sp"
 #include "prophunt/events.sp"
 #include "prophunt/forwards.sp"
+#include "prophunt/natives.sp"
 #include "prophunt/offsets.sp"
 #include "prophunt/sdkcalls.sp"
 #include "prophunt/sdkhooks.sp"
@@ -132,7 +133,9 @@ public void OnPluginEnd()
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	RegPluginLibrary("prophunt");
-	
+
+	Natives_Init();
+
 	return APLRes_Success;
 }
 
