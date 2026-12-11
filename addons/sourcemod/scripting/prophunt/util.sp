@@ -27,13 +27,15 @@ void SetFreecamNetworking(int client, bool freecam)
 		SafeProxy_SetPropVector(client, "tfnonlocaldata.m_vecOrigin", origin);
 		SafeProxy_SetPropFloat(client, "tfnonlocaldata.m_vecOrigin[2]", origin[2]);
 
+		SafeProxy_SetPropReal(client, "tfnonlocaldata.m_vecOrigin", client);
+		SafeProxy_SetPropReal(client, "tfnonlocaldata.m_vecOrigin[2]", client);
+
 		// Damage numbers and hit sounds need the player, wherever the camera is
 		SafeProxy_SetTransmit(client, SafeProxyTransmit_Force);
 	}
 	else
 	{
-		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin");
-		SafeProxy_UnsetProp(client, "tfnonlocaldata.m_vecOrigin[2]");
+		SafeProxy_ClearProps(client);
 		SafeProxy_UnsetTransmit(client);
 	}
 }
