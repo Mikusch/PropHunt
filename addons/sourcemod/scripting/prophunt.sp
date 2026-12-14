@@ -114,6 +114,8 @@ public void OnPluginStart()
 	SDKHooks_Init();
 	SelfDamage_Init();
 	
+	PSM_AddNormalSoundHook(NormalSoundHook);
+	
 	LoadTranslations("common.phrases");
 	LoadTranslations("prophunt.phrases");
 	
@@ -1034,6 +1036,15 @@ static void ConVarQuery_StaticPropInfo(QueryCookie cookie, int client, ConVarQue
 	}
 	
 	KickClient(client, "%t", "PH_ConVarQuery_QueryNotOkay", cvarName);
+}
+
+static Action NormalSoundHook(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH], int &entity, int &channel, float &volume, int &level, int &pitch, int &flags, char soundEntry[PLATFORM_MAX_PATH], int &seed)
+{
+	// Pain sounds would tell locked props apart from decoys
+	if (IsEntityClient(entity) && PHPlayer(entity).PropLockEnabled && StrContains(sample, "_pain", false) != -1)
+		return Plugin_Stop;
+	
+	return Plugin_Continue;
 }
 
 static bool g_FoundHurtTrigger;
