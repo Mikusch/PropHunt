@@ -4,139 +4,249 @@
 	{
 		"tr"		"Nesneler"
 	}
-	
+
 	"PH_Target_Hunters"
 	{
 		"tr"		"Avcılar"
 	}
-	
+
 	"PH_Tip_Prefix"
 	{
 		"tr"		"{green}İpucu: {default}"
 	}
-	
+
 	"PH_Tip_01"
 	{
 		"#format"	"{1:s}"
-		"tr"		"Şu anda {gold} Mikusch {default} tarafından yapılmış {darkorange}PropHunt Neu {default} ({1}) oynuyorsun ."
+		"tr"		"Şu anda {gold}Mikusch{default} tarafından yapılmış {darkorange}PropHunt Neu {default}({1}) oynuyorsun."
 	}
-	
+
 	"PH_Tip_02"
 	{
-		"tr"		"Bir {blue}Avcı{default} olarak, nesnelerin dönüşmesini önlemek için Kanama, Kavate uygulayan silahlar veya Garip Bozuk Süt kullan."
+		"tr"		"Bir {blue}Avcı{default} olarak, nesnelerin dönüşmesini önlemek için Kanama, Kavate veya Garip Bozuk Süt uygulayan silahlar kullan."
 	}
-	
+
 	"PH_Tip_03"
 	{
 		"tr"		"Bir {red}Nesne{default} olarak, havada kendinizi dondurmak için NesneKilit™ kullanın."
 	}
-	
+
 	"PH_Tip_04"
 	{
 		"tr"		"Kontrol noktası bonusu seni ve yakındaki müttefikleri iyileştirir ve yakındaki düşmanları geri iter."
 	}
-	
+
 	"PH_Tip_05"
 	{
 		"tr"		"Bir {blue}Avcı{default} olarak, Kancan nesneleri kovalamanı ve ulaşılması zor alanlara erişmeni sağlar."
 	}
-	
+
 	"PH_Tip_06"
 	{
 		"tr"		"Bir {red}Nesne{default} olarak, su altında nefes alma yeteneğine sahipsin."
 	}
-	
+
+	"PH_Tip_07"
+	{
+		"tr"		"Bir {red}Nesne{default} olarak, kendi kopyanı yem olarak bırakmak için özel saldırı tuşuna bas. Onu yok eden Avcılar sersemler!"
+	}
+
+	"PH_Tip_08"
+	{
+		"tr"		"Bir {red}Nesne{default} olarak, NesneKilit™ etkinken kameranı serbestçe gezdirmek için zıplama tuşuna bas."
+	}
+
 	"PH_PropLock_Enabled"
 	{
 		"tr"		"NesneKilit™ Etkin"
 	}
-	
+
 	"PH_PropLock_Unavailable"
 	{
 		"tr"		"NesneKilit™ Kullanılamıyor"
 	}
-	
+
+	"PH_PropLock_NotInRound"
+	{
+		"tr"		"NesneKilit™ Kullanılamıyor\nYalnızca tur sırasında kullanılabilir"
+	}
+
+	"PH_PropLock_Hazard"
+	{
+		"tr"		"NesneKilit™ Kullanılamıyor\nBir tehlikeye çok yakın"
+	}
+
+	"PH_PropLock_Obstructed"
+	{
+		"tr"		"NesneKilit™ Kullanılamıyor\nBiri engel oluyor"
+	}
+
+	"PH_Decoy_Unavailable"
+	{
+		"tr"		"Yem Kullanılamıyor"
+	}
+
+	"PH_Decoy_NotInRound"
+	{
+		"tr"		"Yem Kullanılamıyor\nYalnızca tur sırasında kullanılabilir"
+	}
+
+	"PH_Decoy_Obstructed"
+	{
+		"tr"		"Yem Kullanılamıyor\nBiri engel oluyor"
+	}
+
+	"PH_Decoy_Destroyed"
+	{
+		"tr"		"Yemin yok edildi!"
+	}
+
+	"PH_LastProp_Bonus"
+	{
+		"tr"		"Son nesne sensin! Avcılar sersemledi ve hız artışı kazandın."
+	}
+
 	"PH_Disguise_Changed"
 	{
 		"#format"	"{1:s}"
 		"tr"		"Şuna dönüştünüz: {lightgreen}{1}"
 	}
-	
+
 	"PH_Disguise_Reset"
 	{
 		"tr"		"Dönüşümün sıfırlandı."
 	}
-	
+
 	"PH_PropSelect_CannotDisguise"
 	{
 		"#format"	"{1:s},{2:T}"
 		"tr"		"{red}{1} {default}({2}) olarak dönüşülemiyor."
 	}
-	
+
 	"PH_PropSelect_TooSmall"
 	{
 		"tr"		"nesne çok küçük"
 	}
-	
+
 	"PH_PropSelect_TooBig"
 	{
 		"tr"		"nesne çok büyük"
 	}
-	
+
 	"PH_PropSelect_Blacklisted"
 	{
 		"tr"		"nesne yasaklı"
 	}
-	
+
 	"PH_PropSelect_NotAllowed"
 	{
 		"tr"		"{red}Olumsuz durum etkilerinin altındayken nesne değiştiremezsiniz."
 	}
-	
+
 	"PH_ConVarQuery_DisallowedValue"
 	{
 		"#format"	"{1:s},{2:s}"
 		"tr"		"\"{1}\", \"{2}\" olarak ayarlanamaz."
 	}
-	
+
 	"PH_ConVarQuery_QueryNotOkay"
 	{
 		"#format"	"{1:s}"
 		"tr"		"\"{1}\" değeri için kullanıcı sorgulanamadı."
 	}
-	
-	"PH_PropControls"
+
+	"PH_PropControls_SelectProp"
 	{
-		"tr"		"%%+attack%% NESNE SEÇ %%+attack2%% NESNEYİ KİLİTLE %%+attack3%% ALAY %%+reload%% ÜÇÜNCÜ ŞAHIS"
+		"tr"		"%%+attack%% NESNE SEÇ"
 	}
-	
+
+	"PH_PropControls_LockProp"
+	{
+		"tr"		"%%+attack2%% NESNEYİ KİLİTLE"
+	}
+
+	"PH_PropControls_UnlockProp"
+	{
+		"tr"		"%%+attack2%% KİLİDİ AÇ"
+	}
+
+	"PH_PropControls_Decoy"
+	{
+		"#format"	"{1:d},{2:d}"
+		"tr"		"%%+attack3%% YEM BIRAK ({1}/{2})"
+	}
+
+	"PH_PropControls_DecoyCooldown"
+	{
+		"#format"	"{1:d},{2:d},{3:.1f}"
+		"tr"		"%%+attack3%% YEM BIRAK ({1}/{2}, {3}sn)"
+	}
+
+	"PH_PropControls_Freecam"
+	{
+		"tr"		"%%+jump%% SERBEST KAMERA"
+	}
+
+	"PH_PropControls_LeaveFreecam"
+	{
+		"tr"		"%%+jump%% SERBEST KAMERADAN ÇIK"
+	}
+
+	"PH_PropControls_Taunt"
+	{
+		"tr"		"%%+inspect%% ALAY ET"
+	}
+
+	"PH_PropControls_TauntCooldown"
+	{
+		"#format"	"{1:.1f}"
+		"tr"		"%%+inspect%% ALAY ET ({1}sn)"
+	}
+
+	"PH_PropControls_ThirdPerson"
+	{
+		"tr"		"%%+reload%% ÜÇÜNCÜ ŞAHIS"
+	}
+
 	"PH_Bonus_Refreshed"
 	{
 		"tr"		"Kontrol noktası bonusu yenilendi!"
 	}
-	
+
 	"PH_Bonus_Received"
 	{
 		"tr"		"Kontrol noktası bonusu alındı! {lightgreen}Sağlık yenilendi."
 	}
-	
+
+	"PH_Prop_Reveal_Annotation"
+	{
+		"#format"	"{1:N},{2:s}"
+		"tr"		"{1} şu kılıkta: {2}"
+	}
+
 	"PH_Command_GetModel_Success"
 	{
 		"#format"	"{1:N},{2:s}"
-		"tr"		"{1} adlı oyuncunun mevcut modeli: {lightgreen}{2}"
+		"tr"		"{lightblue}{1}{default} adlı oyuncunun özel modeli: {lightgreen}{2}"
 	}
-	
+
 	"PH_Command_GetModel_NoModelSet"
 	{
-		"tr"		"Eşleşen kullanıcının özel bir model kümesi yok."
+		"tr"		"Eşleşen hiçbir kullanıcının özel modeli yok."
 	}
-	
+
 	"PH_Command_SetModel_Success"
 	{
 		"#format"	"{1:s},{2:t}"
-		"tr"		"Zorunlu model {lightgreen}{1} {default}açık {2}."
+		"tr"		"{lightblue}{2}{default} için özel model {lightgreen}{1}{default} olarak ayarlandı."
 	}
-	
+
+	"PH_Command_TogglePropLock_Success"
+	{
+		"#format"	"{1:t}"
+		"tr"		"{lightblue}{1}{default} için NesneKilit™ açıldı/kapatıldı."
+	}
+
 	"PH_Command_ReloadConfig_Success"
 	{
 		"tr"		"Yapılandırma önbelleği yenilendi."

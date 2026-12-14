@@ -4,7 +4,7 @@
 	{
 		"ru"		"Объекты"
 	}
-	
+
 	"PH_Target_Hunters"
 	{
 		"ru"		"Охотники"
@@ -17,7 +17,6 @@
 
 	"PH_Tip_01"
 	{
-		"#format"	"{1:s}"
 		"ru"		"Вы играете в {darkorange}PropHunt Neu {default}({1}). Автор: {gold}Mikusch{default}."
 	}
 
@@ -33,7 +32,7 @@
 
 	"PH_Tip_04"
 	{
-		"ru"		"Бонус контольной точки лечит вас и ближайших союзников и отталкивает ближайших врагов."
+		"ru"		"Бонус контрольной точки лечит вас и ближайших союзников и отталкивает ближайших врагов."
 	}
 
 	"PH_Tip_05"
@@ -46,89 +45,194 @@
 		"ru"		"За {red}объект{default}, у вас есть способность дышать под водой."
 	}
 
+	"PH_Tip_07"
+	{
+		"ru"		"За {red}объект{default}, нажмите клавишу особой атаки, чтобы поставить приманку в своём облике. Охотники, уничтожившие её, будут оглушены!"
+	}
+
+	"PH_Tip_08"
+	{
+		"ru"		"За {red}объект{default}, нажмите прыжок при включённом \"Фиксаторе объекта™\", чтобы свободно перемещать камеру."
+	}
+
 	"PH_PropLock_Enabled"
 	{
 		"ru"		"Фиксатор объекта™ включён"
 	}
-	
+
 	"PH_PropLock_Unavailable"
 	{
 		"ru"		"Фиксатор объекта™ недоступен"
 	}
-	
+
+	"PH_PropLock_NotInRound"
+	{
+		"ru"		"Фиксатор объекта™ недоступен\nДоступен только во время раунда"
+	}
+
+	"PH_PropLock_Hazard"
+	{
+		"ru"		"Фиксатор объекта™ недоступен\nСлишком близко к опасности"
+	}
+
+	"PH_PropLock_Obstructed"
+	{
+		"ru"		"Фиксатор объекта™ недоступен\nКто-то мешает"
+	}
+
+	"PH_Decoy_Unavailable"
+	{
+		"ru"		"Приманка недоступна"
+	}
+
+	"PH_Decoy_NotInRound"
+	{
+		"ru"		"Приманка недоступна\nДоступна только во время раунда"
+	}
+
+	"PH_Decoy_Obstructed"
+	{
+		"ru"		"Приманка недоступна\nКто-то мешает"
+	}
+
+	"PH_Decoy_Destroyed"
+	{
+		"ru"		"Ваша приманка уничтожена!"
+	}
+
+	"PH_LastProp_Bonus"
+	{
+		"ru"		"Вы последний объект! Охотники оглушены, а вы получили ускорение."
+	}
+
 	"PH_Disguise_Changed"
 	{
 		"ru"		"Теперь вы замаскированы под: {lightgreen}{1}"
 	}
-	
+
 	"PH_Disguise_Reset"
 	{
 		"ru"		"Ваша маскировка сброшена."
 	}
-	
+
 	"PH_PropSelect_CannotDisguise"
 	{
 		"ru"		"Невозможно замаскироваться под: {red}{1} {default}({2})"
 	}
-	
+
 	"PH_PropSelect_TooSmall"
 	{
 		"ru"		"объект слишком мал"
 	}
-	
+
 	"PH_PropSelect_TooBig"
 	{
 		"ru"		"объект слишком большой"
 	}
-	
+
 	"PH_PropSelect_Blacklisted"
 	{
 		"ru"		"объект занесён в чёрный список"
 	}
-	
+
 	"PH_PropSelect_NotAllowed"
 	{
 		"ru"		"{red}Вам не разрешается менять объект, находясь под негативными эффектами."
 	}
-	
+
 	"PH_ConVarQuery_DisallowedValue"
 	{
-		"ru"		"Переменная сервера \"{1}\" не может быть установлена на \"{2}\"."
+		"ru"		"Параметр \"{1}\" не может иметь значение \"{2}\"."
 	}
-	
+
 	"PH_ConVarQuery_QueryNotOkay"
 	{
 		"ru"		"Не удалось запросить у клиента значение параметра \"{1}\"."
 	}
-	
-	"PH_PropControls"
+
+	"PH_PropControls_SelectProp"
 	{
-		"ru"		"%%+attack%% ВЫБРАТЬ ОБЪЕКТ %%+attack2%% ФИКСАЦИЯ ОБЪЕКТА %%+attack3%% НАСМЕШКА %%+reload%% ПЕРЕКЛЮЧИТЬ ТРЕТЬЕ ЛИЦО"
+		"ru"		"%%+attack%% ВЫБРАТЬ ОБЪЕКТ"
 	}
-	
+
+	"PH_PropControls_LockProp"
+	{
+		"ru"		"%%+attack2%% ЗАФИКСИРОВАТЬ"
+	}
+
+	"PH_PropControls_UnlockProp"
+	{
+		"ru"		"%%+attack2%% СНЯТЬ ФИКСАЦИЮ"
+	}
+
+	"PH_PropControls_Decoy"
+	{
+		"ru"		"%%+attack3%% ПРИМАНКА ({1}/{2})"
+	}
+
+	"PH_PropControls_DecoyCooldown"
+	{
+		"ru"		"%%+attack3%% ПРИМАНКА ({1}/{2}, {3} с)"
+	}
+
+	"PH_PropControls_Freecam"
+	{
+		"ru"		"%%+jump%% СВОБОДНАЯ КАМЕРА"
+	}
+
+	"PH_PropControls_LeaveFreecam"
+	{
+		"ru"		"%%+jump%% ВЫЙТИ ИЗ СВОБОДНОЙ КАМЕРЫ"
+	}
+
+	"PH_PropControls_Taunt"
+	{
+		"ru"		"%%+inspect%% НАСМЕШКА"
+	}
+
+	"PH_PropControls_TauntCooldown"
+	{
+		"ru"		"%%+inspect%% НАСМЕШКА ({1} с)"
+	}
+
+	"PH_PropControls_ThirdPerson"
+	{
+		"ru"		"%%+reload%% ПЕРЕКЛЮЧИТЬ ТРЕТЬЕ ЛИЦО"
+	}
+
 	"PH_Bonus_Refreshed"
 	{
 		"ru"		"Бонус контрольной точки обновлён!"
 	}
-	
+
 	"PH_Bonus_Received"
 	{
 		"ru"		"Бонус контрольной точки получен! {lightgreen}Здоровье восстановлено."
 	}
-	
+
+	"PH_Prop_Reveal_Annotation"
+	{
+		"ru"		"{1} в облике: {2}"
+	}
+
 	"PH_Command_GetModel_Success"
 	{
-		"ru"		"Текущая модель игрока {1}: {lightgreen}{2}"
+		"ru"		"Пользовательская модель игрока {lightblue}{1}{default}: {lightgreen}{2}"
 	}
-	
+
 	"PH_Command_GetModel_NoModelSet"
 	{
-		"ru"		"Ни один подходящий клиент не имеет данной установленной пользовательской модели."
+		"ru"		"Ни у одного подходящего клиента не установлена пользовательская модель."
 	}
-	
+
 	"PH_Command_SetModel_Success"
 	{
-		"ru"		"Применена модель {lightgreen}{1} {default}для {2}."
+		"ru"		"Установлена пользовательская модель {lightgreen}{1}{default} для {lightblue}{2}{default}."
+	}
+
+	"PH_Command_TogglePropLock_Success"
+	{
+		"ru"		"Фиксатор объекта™ переключён для {lightblue}{1}{default}."
 	}
 
 	"PH_Command_ReloadConfig_Success"

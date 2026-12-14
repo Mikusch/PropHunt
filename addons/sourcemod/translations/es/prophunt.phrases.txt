@@ -4,95 +4,251 @@
 	{
 		"es"		"Props"
 	}
-	
+
 	"PH_Target_Hunters"
 	{
 		"es"		"Cazadores"
 	}
-	
+
+	"PH_Tip_Prefix"
+	{
+		"es"		"{green}Consejo: {default}"
+	}
+
+	"PH_Tip_01"
+	{
+		"#format"	"{1:s}"
+		"es"		"Estás jugando {darkorange}PropHunt Neu {default}({1}), creado por {gold}Mikusch{default}."
+	}
+
+	"PH_Tip_02"
+	{
+		"es"		"Como {blue}Cazador{default}, usa armas que apliquen sangrado, Fraskungo o Leche Loca para impedir que los props cambien su disfraz."
+	}
+
+	"PH_Tip_03"
+	{
+		"es"		"Como {red}Prop{default}, usa BloqueoProp™ para congelarte en el aire."
+	}
+
+	"PH_Tip_04"
+	{
+		"es"		"El bonus del punto de control te cura a ti y a los aliados cercanos, y repele a los enemigos cercanos."
+	}
+
+	"PH_Tip_05"
+	{
+		"es"		"Como {blue}Cazador{default}, tu Gancho de Agarre te permite perseguir a los props y llegar a zonas de difícil acceso."
+	}
+
+	"PH_Tip_06"
+	{
+		"es"		"Como {red}Prop{default}, puedes respirar bajo el agua."
+	}
+
+	"PH_Tip_07"
+	{
+		"es"		"Como {red}Prop{default}, pulsa tu tecla de ataque especial para colocar un señuelo de ti mismo. ¡Los cazadores que lo destruyan quedarán aturdidos!"
+	}
+
+	"PH_Tip_08"
+	{
+		"es"		"Como {red}Prop{default}, pulsa saltar mientras BloqueoProp™ está activado para mover tu cámara libremente."
+	}
+
 	"PH_PropLock_Enabled"
 	{
-		"es"		"BloqueoProp™ Establecido"
+		"es"		"BloqueoProp™ Activado"
 	}
-	
+
 	"PH_PropLock_Unavailable"
 	{
 		"es"		"BloqueoProp™ No Disponible"
 	}
-	
+
+	"PH_PropLock_NotInRound"
+	{
+		"es"		"BloqueoProp™ No Disponible\nSolo disponible durante la ronda"
+	}
+
+	"PH_PropLock_Hazard"
+	{
+		"es"		"BloqueoProp™ No Disponible\nDemasiado cerca de un peligro"
+	}
+
+	"PH_PropLock_Obstructed"
+	{
+		"es"		"BloqueoProp™ No Disponible\nHay alguien en medio"
+	}
+
+	"PH_Decoy_Unavailable"
+	{
+		"es"		"Señuelo No Disponible"
+	}
+
+	"PH_Decoy_NotInRound"
+	{
+		"es"		"Señuelo No Disponible\nSolo disponible durante la ronda"
+	}
+
+	"PH_Decoy_Obstructed"
+	{
+		"es"		"Señuelo No Disponible\nHay alguien en medio"
+	}
+
+	"PH_Decoy_Destroyed"
+	{
+		"es"		"¡Tu señuelo ha sido destruido!"
+	}
+
+	"PH_LastProp_Bonus"
+	{
+		"es"		"¡Eres el último prop! Los cazadores están aturdidos y tienes un aumento de velocidad."
+	}
+
 	"PH_Disguise_Changed"
 	{
 		"#format"	"{1:s}"
-		"es"		"Ahora estas disfrazado como: {lightgreen}{1}"
+		"es"		"Ahora estás disfrazado de: {lightgreen}{1}"
 	}
-	
+
+	"PH_Disguise_Reset"
+	{
+		"es"		"Tu disfraz ha sido restablecido."
+	}
+
 	"PH_PropSelect_CannotDisguise"
 	{
 		"#format"	"{1:s},{2:T}"
 		"es"		"Incapaz de disfrazarse de: {red}{1} {default}({2})"
 	}
-	
+
 	"PH_PropSelect_TooSmall"
 	{
 		"es"		"el prop es muy chico"
 	}
-	
+
 	"PH_PropSelect_TooBig"
 	{
 		"es"		"el prop es muy grande"
 	}
-	
+
 	"PH_PropSelect_Blacklisted"
 	{
-		"es"		"el prop esta en la lista negra"
+		"es"		"el prop está en la lista negra"
 	}
-	
+
 	"PH_PropSelect_NotAllowed"
 	{
 		"es"		"{red}No tienes permitido cambiar de props bajo el estado de efectos negativos."
 	}
-	
+
 	"PH_ConVarQuery_DisallowedValue"
 	{
 		"#format"	"{1:s},{2:s}"
-		"es"		"\"{1}\" puede no ser cambiado a \"{2}\"."
+		"es"		"\"{1}\" no puede tener el valor \"{2}\"."
 	}
-	
+
 	"PH_ConVarQuery_QueryNotOkay"
 	{
 		"#format"	"{1:s}"
-		"es"		"Fallo al consultar en el cliente por el valor de \"{1}\"."
+		"es"		"No se pudo consultar a tu cliente el valor de \"{1}\"."
 	}
-	
-	"PH_PropControls"
+
+	"PH_PropControls_SelectProp"
 	{
-		"es"		"%%+attack%% SELECCIONAR PROP %%+attack2%% BLOQUEAR ROTACION DE PROP %%+reload%% AJUSTAR TERCERA PERSONA"
+		"es"		"%%+attack%% SELECCIONAR PROP"
 	}
-	
+
+	"PH_PropControls_LockProp"
+	{
+		"es"		"%%+attack2%% BLOQUEAR PROP"
+	}
+
+	"PH_PropControls_UnlockProp"
+	{
+		"es"		"%%+attack2%% DESBLOQUEAR PROP"
+	}
+
+	"PH_PropControls_Decoy"
+	{
+		"#format"	"{1:d},{2:d}"
+		"es"		"%%+attack3%% COLOCAR SEÑUELO ({1}/{2})"
+	}
+
+	"PH_PropControls_DecoyCooldown"
+	{
+		"#format"	"{1:d},{2:d},{3:.1f}"
+		"es"		"%%+attack3%% COLOCAR SEÑUELO ({1}/{2}, {3}s)"
+	}
+
+	"PH_PropControls_Freecam"
+	{
+		"es"		"%%+jump%% CÁMARA LIBRE"
+	}
+
+	"PH_PropControls_LeaveFreecam"
+	{
+		"es"		"%%+jump%% SALIR DE CÁMARA LIBRE"
+	}
+
+	"PH_PropControls_Taunt"
+	{
+		"es"		"%%+inspect%% BURLARSE"
+	}
+
+	"PH_PropControls_TauntCooldown"
+	{
+		"#format"	"{1:.1f}"
+		"es"		"%%+inspect%% BURLARSE ({1}s)"
+	}
+
+	"PH_PropControls_ThirdPerson"
+	{
+		"es"		"%%+reload%% ALTERNAR TERCERA PERSONA"
+	}
+
 	"PH_Bonus_Refreshed"
 	{
-		"es"		"Bonus del Punto de control refrescado!"
+		"es"		"¡Bonus del punto de control renovado!"
 	}
-	
+
 	"PH_Bonus_Received"
 	{
-		"es"		"Bonus del Punto de control recibido! {lightgreen}Vida restaurada."
+		"es"		"¡Bonus del punto de control recibido! {lightgreen}Vida restaurada."
 	}
-	
+
+	"PH_Prop_Reveal_Annotation"
+	{
+		"#format"	"{1:N},{2:s}"
+		"es"		"{1} disfrazado de: {2}"
+	}
+
 	"PH_Command_GetModel_Success"
 	{
 		"#format"	"{1:N},{2:s}"
-		"es"		"{1}'s modelo actual: {lightgreen}{2}"
+		"es"		"Modelo personalizado de {lightblue}{1}{default}: {lightgreen}{2}"
 	}
-	
+
 	"PH_Command_GetModel_NoModelSet"
 	{
-		"es"		"Ningun cliente seleccionado tiene un modelo personalizado."
+		"es"		"Ningún cliente coincidente tiene un modelo personalizado."
 	}
-	
+
 	"PH_Command_SetModel_Success"
 	{
 		"#format"	"{1:s},{2:t}"
-		"es"		"Modelo forzado {lightgreen}{1} {default}en {2}."
+		"es"		"Modelo personalizado {lightgreen}{1}{default} aplicado a {lightblue}{2}{default}."
+	}
+
+	"PH_Command_TogglePropLock_Success"
+	{
+		"#format"	"{1:t}"
+		"es"		"BloqueoProp™ activado/desactivado en {lightblue}{1}{default}."
+	}
+
+	"PH_Command_ReloadConfig_Success"
+	{
+		"es"		"Se ha actualizado la caché de configuración."
 	}
 }
