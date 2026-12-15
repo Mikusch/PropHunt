@@ -13,7 +13,6 @@ forward void PropHunt_OnPlayerDisguised(int client, const char[] model);
 
 /**
  * Called when a prop taunts.
- * To play a game sound, fill in the parameters with GetGameSoundParams.
  *
  * @note To play a game sound, fill in the parameters with GetGameSoundParams.
  *
