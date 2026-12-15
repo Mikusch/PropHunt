@@ -203,6 +203,18 @@
 		"it"		"%%+inspect%% SCHERNISCI ({1}s)"
 	}
 
+	"PH_PropControls_TauntAuto"
+	{
+		"#format"	"{1:.1f}"
+		"it"		"%%+inspect%% SCHERNISCI (AUTO TRA {1}s)"
+	}
+
+	"PH_PropControls_TauntCooldownAuto"
+	{
+		"#format"	"{1:.1f},{2:.1f}"
+		"it"		"%%+inspect%% SCHERNISCI ({1}s, AUTO TRA {2}s)"
+	}
+
 	"PH_PropControls_ThirdPerson"
 	{
 		"it"		"%%+reload%% ALTERNA TERZA PERSONA"

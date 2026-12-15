@@ -203,6 +203,18 @@
 		"tr"		"%%+inspect%% ALAY ET ({1}sn)"
 	}
 
+	"PH_PropControls_TauntAuto"
+	{
+		"#format"	"{1:.1f}"
+		"tr"		"%%+inspect%% ALAY ET (OTOMATİK: {1}sn)"
+	}
+
+	"PH_PropControls_TauntCooldownAuto"
+	{
+		"#format"	"{1:.1f},{2:.1f}"
+		"tr"		"%%+inspect%% ALAY ET ({1}sn, OTOMATİK: {2}sn)"
+	}
+
 	"PH_PropControls_ThirdPerson"
 	{
 		"tr"		"%%+reload%% ÜÇÜNCÜ ŞAHIS"

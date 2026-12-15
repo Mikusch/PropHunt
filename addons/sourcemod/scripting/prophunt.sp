@@ -42,6 +42,7 @@ ConVar ph_prop_decoy_max;
 ConVar ph_prop_decoy_cooldown;
 ConVar ph_prop_decoy_stun_duration;
 ConVar ph_taunt_cooldown;
+ConVar ph_taunt_auto_interval;
 ConVar ph_hunter_damage_modifier_gun;
 ConVar ph_hunter_damage_modifier_melee;
 ConVar ph_hunter_damage_modifier_flamethrower;
@@ -992,10 +993,23 @@ static void ShowPropControls(int client)
 	}
 	
 	float tauntCooldown = player.NextTauntTime - GetGameTime();
-	if (tauntCooldown > 0.0)
+	float autoTauntTime = IsAutoTauntActive() ? player.NextAutoTauntTime - GetGameTime() : 0.0;
+	
+	if (autoTauntTime > 0.0)
+	{
+		if (tauntCooldown > 0.0)
+			AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_TauntCooldownAuto", CeilToTenth(tauntCooldown), CeilToTenth(autoTauntTime));
+		else
+			AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_TauntAuto", CeilToTenth(autoTauntTime));
+	}
+	else if (tauntCooldown > 0.0)
+	{
 		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_TauntCooldown", CeilToTenth(tauntCooldown));
+	}
 	else
+	{
 		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_Taunt");
+	}
 	
 	if (!player.IsInFreecam())
 		AppendControl(controls, sizeof(controls), "%t", "PH_PropControls_ThirdPerson");
@@ -1189,6 +1203,12 @@ static void Timer_UpdateProps(Handle timer)
 		// Locked props are immune to damage, so don't let them stay in hurt triggers that turned on or moved
 		if (PHPlayer(client).PropLockEnabled && IsPlayerInHurtTrigger(client))
 			PHPlayer(client).TogglePropLock(false);
+		
+		if (IsAutoTauntActive() && GetGameTime() >= PHPlayer(client).NextAutoTauntTime)
+		{
+			PHPlayer(client).ResetAutoTauntTime();
+			PHPlayer(client).Taunt(true);
+		}
 		
 		if (!IsFakeClient(client))
 			ShowPropControls(client);

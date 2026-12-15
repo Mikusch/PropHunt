@@ -16,6 +16,7 @@ void ConVars_Init()
 	ph_prop_decoy_cooldown = CreateConVar("ph_prop_decoy_cooldown", "5.0", "Time between placing decoys, in seconds.", _, true, 0.0);
 	ph_prop_decoy_stun_duration = CreateConVar("ph_prop_decoy_stun_duration", "5.0", "Duration of the stun on the Hunter who destroys a decoy, in seconds. Set to 0 to disable the stun.", _, true, 0.0);
 	ph_taunt_cooldown = CreateConVar("ph_taunt_cooldown", "5.0", "Time between taunts, in seconds.", _, true, 0.0);
+	ph_taunt_auto_interval = CreateConVar("ph_taunt_auto_interval", "0.0", "Time after which props taunt automatically if they have not taunted, in seconds. Set to 0 to disable auto-taunting.", _, true, 0.0);
 	ph_hunter_damage_modifier_gun = CreateConVar("ph_hunter_damage_modifier_gun", "0.33", "Modifier of self-damage taken from bullets.");
 	ph_hunter_damage_modifier_melee = CreateConVar("ph_hunter_damage_modifier_melee", "0.15", "Modifier of self-damage taken from melees.");
 	ph_hunter_damage_modifier_flamethrower = CreateConVar("ph_hunter_damage_modifier_flamethrower", "0.2", "Modifier of self-damage taken from Flame Throwers and the Huo-Long Heater's ring of fire.");
@@ -42,6 +43,7 @@ void ConVars_Init()
 	PSM_AddConVarChangeHook(ph_prop_afterburn_immune, ConVarChanged_PropAfterburnImmune);
 	PSM_AddConVarChangeHook(ph_prop_proplock_enabled, ConVarChanged_PropPropLockEnabled);
 	PSM_AddConVarChangeHook(ph_prop_freecam_enabled, ConVarChanged_PropFreecamEnabled);
+	PSM_AddConVarChangeHook(ph_taunt_auto_interval, ConVarChanged_TauntAutoInterval);
 	PSM_AddConVarChangeHook(ph_chat_tip_interval, ConVarChanged_ChatTipInterval);
 	PSM_AddConVarChangeHook(ph_gravity_modifier, ConVarChanged_GravityModifier);
 	
@@ -97,6 +99,15 @@ static void ConVarChanged_PropPropLockEnabled(ConVar convar, const char[] oldVal
 			
 			PHPlayer(client).TogglePropLock(false);
 		}
+	}
+}
+
+static void ConVarChanged_TauntAutoInterval(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client))
+			PHPlayer(client).ResetAutoTauntTime();
 	}
 }
 

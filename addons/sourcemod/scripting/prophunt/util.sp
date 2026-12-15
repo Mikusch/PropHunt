@@ -317,6 +317,11 @@ bool IsSeekingTime()
 	return GameRules_GetRoundState() == RoundState_Stalemate && !g_InSetup;
 }
 
+bool IsAutoTauntActive()
+{
+	return ph_taunt_auto_interval.FloatValue > 0.0 && IsSeekingTime();
+}
+
 bool ShouldPlayerDealSelfDamage(int client)
 {
 	return TF2_GetClientTeam(client) == TFTeam_Hunters && IsSeekingTime();

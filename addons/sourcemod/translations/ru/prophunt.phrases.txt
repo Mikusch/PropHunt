@@ -195,6 +195,16 @@
 		"ru"		"%%+inspect%% НАСМЕШКА ({1} с)"
 	}
 
+	"PH_PropControls_TauntAuto"
+	{
+		"ru"		"%%+inspect%% НАСМЕШКА (АВТО ЧЕРЕЗ {1} с)"
+	}
+
+	"PH_PropControls_TauntCooldownAuto"
+	{
+		"ru"		"%%+inspect%% НАСМЕШКА ({1} с, АВТО ЧЕРЕЗ {2} с)"
+	}
+
 	"PH_PropControls_ThirdPerson"
 	{
 		"ru"		"%%+reload%% ПЕРЕКЛЮЧИТЬ ТРЕТЬЕ ЛИЦО"

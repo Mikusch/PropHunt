@@ -7,6 +7,7 @@ static bool g_PlayerInForcedTauntCam[MAXPLAYERS + 1];
 static bool g_PlayerHasReceivedBonus[MAXPLAYERS + 1];
 static bool g_PlayerCanSpawnInSetup[MAXPLAYERS + 1];
 static float g_PlayerNextTauntTime[MAXPLAYERS + 1];
+static float g_PlayerNextAutoTauntTime[MAXPLAYERS + 1];
 static float g_PlayerNextDecoyTime[MAXPLAYERS + 1];
 static float g_PlayerLockOrigin[MAXPLAYERS + 1][3];
 static bool g_PlayerBodyDucked[MAXPLAYERS + 1];
@@ -97,6 +98,18 @@ methodmap PHPlayer
 		public set(float time)
 		{
 			g_PlayerNextTauntTime[this.entindex] = time;
+		}
+	}
+	
+	property float NextAutoTauntTime
+	{
+		public get()
+		{
+			return g_PlayerNextAutoTauntTime[this.entindex];
+		}
+		public set(float time)
+		{
+			g_PlayerNextAutoTauntTime[this.entindex] = time;
 		}
 	}
 	
@@ -271,12 +284,12 @@ methodmap PHPlayer
 			GetEntPropString(this.entindex, Prop_Data, "m_ModelName", model, size);
 	}
 
-	public void Taunt()
+	public void Taunt(bool auto = false)
 	{
 		if (!IsPlayerAlive(this.entindex) || TF2_GetClientTeam(this.entindex) != TFTeam_Props)
 			return;
 		
-		if (GetGameTime() < this.NextTauntTime)
+		if (!auto && GetGameTime() < this.NextTauntTime)
 			return;
 		
 		int source = this.IsInFreecam() ? this.LockedProp.index : this.entindex;
@@ -291,7 +304,7 @@ methodmap PHPlayer
 			pitch += GetRandomInt(-10, 10);
 		}
 		
-		Action result = Forward_OnPlayerTaunt(this.entindex, sample, sizeof(sample), channel, volume, pitch);
+		Action result = Forward_OnPlayerTaunt(this.entindex, sample, sizeof(sample), channel, volume, pitch, auto);
 		if (result >= Plugin_Handled || !sample[0])
 			return;
 		
@@ -301,6 +314,15 @@ methodmap PHPlayer
 		EmitSoundToAll(sample, source, channel, SNDLEVEL_MINIBIKE, _, volume, pitch);
 		
 		this.NextTauntTime = GetGameTime() + ph_taunt_cooldown.FloatValue;
+		this.ResetAutoTauntTime();
+	}
+	
+	public void ResetAutoTauntTime()
+	{
+		float interval = ph_taunt_auto_interval.FloatValue;
+		float cooldown = ph_taunt_cooldown.FloatValue;
+		
+		this.NextAutoTauntTime = GetGameTime() + (interval > cooldown ? interval : cooldown);
 	}
 	
 	public void DestroyLockedProp()
@@ -381,6 +403,7 @@ methodmap PHPlayer
 		this.HasReceivedBonus = false;
 		this.CanSpawnInSetup = true;
 		this.NextTauntTime = -1.0;
+		this.NextAutoTauntTime = -1.0;
 		this.NextDecoyTime = -1.0;
 		this.TogglePropLock(false, false);
 		this.DestroyDecoys();

@@ -22,6 +22,7 @@ static void OnGameEvent_player_spawn(Event event, const char[] name, bool dontBr
 
 	g_IsSwitchingTeams[client] = false;
 	PHPlayer(client).TogglePropLock(false, false);
+	PHPlayer(client).ResetAutoTauntTime();
 	ClearPropReveal(client);
 	
 	TFTeam team = TF2_GetClientTeam(client);
@@ -310,6 +311,8 @@ static Action EntityOutput_OnSetupFinished(const char[] output, int caller, int 
 	{
 		if (!IsClientInGame(client))
 			continue;
+		
+		PHPlayer(client).ResetAutoTauntTime();
 		
 		if (TF2_GetClientTeam(client) != TFTeam_Hunters)
 			continue;

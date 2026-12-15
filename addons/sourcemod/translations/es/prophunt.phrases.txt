@@ -203,6 +203,18 @@
 		"es"		"%%+inspect%% BURLARSE ({1}s)"
 	}
 
+	"PH_PropControls_TauntAuto"
+	{
+		"#format"	"{1:.1f}"
+		"es"		"%%+inspect%% BURLARSE (AUTO EN {1}s)"
+	}
+
+	"PH_PropControls_TauntCooldownAuto"
+	{
+		"#format"	"{1:.1f},{2:.1f}"
+		"es"		"%%+inspect%% BURLARSE ({1}s, AUTO EN {2}s)"
+	}
+
 	"PH_PropControls_ThirdPerson"
 	{
 		"es"		"%%+reload%% ALTERNAR TERCERA PERSONA"

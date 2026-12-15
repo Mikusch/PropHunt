@@ -15,16 +15,19 @@ forward void PropHunt_OnPlayerDisguised(int client, const char[] model);
  * Called when a prop taunts.
  * To play a game sound, fill in the parameters with GetGameSoundParams.
  *
+ * @note To play a game sound, fill in the parameters with GetGameSoundParams.
+ *
  * @param client		The client index.
  * @param sample		Sound file to play.
  * @param maxlength		Maximum length of the sample buffer.
  * @param channel		Channel to emit on.
  * @param volume		Sound volume.
  * @param pitch			Sound pitch.
+ * @param auto			True if the prop was forced to taunt automatically, false if they used the taunt key.
  *
  * @return Plugin_Changed to apply changes, Plugin_Handled or Plugin_Stop to block the taunt, Plugin_Continue otherwise.
  */
-forward Action PropHunt_OnPlayerTaunt(int client, char[] sample, int maxlength, int &channel, float &volume, int &pitch);
+forward Action PropHunt_OnPlayerTaunt(int client, char[] sample, int maxlength, int &channel, float &volume, int &pitch, bool auto);
 
 /**
  * Called when a Hunter destroys a prop's decoy.

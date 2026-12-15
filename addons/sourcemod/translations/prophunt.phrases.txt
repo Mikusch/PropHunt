@@ -203,6 +203,18 @@
 		"en"		"%%+inspect%% TAUNT ({1}s)"
 	}
 	
+	"PH_PropControls_TauntAuto"
+	{
+		"#format"	"{1:.1f}"
+		"en"		"%%+inspect%% TAUNT (AUTO IN {1}s)"
+	}
+	
+	"PH_PropControls_TauntCooldownAuto"
+	{
+		"#format"	"{1:.1f},{2:.1f}"
+		"en"		"%%+inspect%% TAUNT ({1}s, AUTO IN {2}s)"
+	}
+	
 	"PH_PropControls_ThirdPerson"
 	{
 		"en"		"%%+reload%% TOGGLE THIRDPERSON"
