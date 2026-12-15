@@ -335,7 +335,7 @@ static void BreakDecoy(int decoy, int attacker)
 		Forward_OnDecoyDestroyed(owner, attacker);
 	}
 
-	DispatchPropBreakEffect(decoy);
+	DispatchPropPuffEffect(decoy);
 
 	float center[3];
 	SDKCall_CBaseEntity_WorldSpaceCenter(decoy, center);

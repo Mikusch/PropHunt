@@ -394,6 +394,7 @@ methodmap PHPlayer
 		decoy.SetupDecoy();
 		this.NextDecoyTime = GetGameTime() + ph_prop_decoy_cooldown.FloatValue;
 
+		DispatchPropPuffEffect(decoy.index, .sound = false);
 		EmitSoundToAll(DECOY_PLACE_SOUND, decoy.index);
 	}
 

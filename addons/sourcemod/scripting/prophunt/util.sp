@@ -106,14 +106,16 @@ void DispatchPropBleedEffect(int entity, int attacker, int inflictor, float dama
 	TE_TFParticleEffect(PROP_BLEED_PARTICLE, damagePosition, angles);
 }
 
-void DispatchPropBreakEffect(int entity)
+void DispatchPropPuffEffect(int entity, bool sound = true)
 {
 	float center[3], angles[3];
 	SDKCall_CBaseEntity_WorldSpaceCenter(entity, center);
 	GetEntityAbsAngles(entity, angles);
 
 	TE_TFParticleEffect(PROP_BREAK_PARTICLE, center, angles);
-	EmitGameSoundToAll(PROP_BREAK_SOUND, SOUND_FROM_WORLD, .origin = center);
+
+	if (sound)
+		EmitGameSoundToAll(PROP_BREAK_SOUND, SOUND_FROM_WORLD, .origin = center);
 }
 
 bool IntersectRayWithStaticProp(int index, const float start[3], const float end[3], float &fraction)
