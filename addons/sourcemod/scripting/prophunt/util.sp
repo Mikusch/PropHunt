@@ -59,7 +59,7 @@ void PrecacheParticleSystem(const char[] name)
 	LockStringTables(save);
 }
 
-void TE_TFParticleEffect(const char[] name, const float origin[3])
+void TE_TFParticleEffect(const char[] name, const float origin[3], const float angles[3] = ZERO_VECTOR)
 {
 	int index = FindStringIndex(FindStringTable("ParticleEffectNames"), name);
 	if (index == INVALID_STRING_INDEX)
@@ -72,7 +72,7 @@ void TE_TFParticleEffect(const char[] name, const float origin[3])
 	TE_WriteFloat("m_vecStart[0]", origin[0]);
 	TE_WriteFloat("m_vecStart[1]", origin[1]);
 	TE_WriteFloat("m_vecStart[2]", origin[2]);
-	TE_WriteAngles("m_vecAngles", ZERO_VECTOR);
+	TE_WriteAngles("m_vecAngles", angles);
 	TE_WriteNum("m_iParticleSystemIndex", index);
 	TE_WriteNum("entindex", -1);	// Otherwise the effect follows the world
 	TE_WriteNum("m_iAttachType", 0);
@@ -80,7 +80,40 @@ void TE_TFParticleEffect(const char[] name, const float origin[3])
 	TE_WriteNum("m_bResetParticles", 0);
 	TE_WriteNum("m_bCustomColors", 0);
 	TE_WriteNum("m_bControlPoint1", 0);
-	TE_SendToAll();
+
+	TE_SendToAllInRange(origin, RangeType_Audibility);
+}
+
+void GetEntityAbsAngles(int entity, float angles[3])
+{
+	if (IsEntityClient(entity))
+		GetClientAbsAngles(entity, angles);
+	else
+		GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", angles);
+}
+
+void DispatchPropBleedEffect(int entity, int attacker, int inflictor, float damage, int damagetype, const float damagePosition[3])
+{
+	if (!IsHunterAttack(attacker) || damage < 1.0)
+		return;
+
+	// Flames, afterburn and bleeding have no position, and fire coming off the attacker (e.g. the ring of fire) uses theirs
+	if ((damagePosition[0] == 0.0 && damagePosition[1] == 0.0 && damagePosition[2] == 0.0) || (inflictor == attacker && damagetype & DMG_PLASMA))
+		return;
+
+	float angles[3];
+	GetEntityAbsAngles(entity, angles);
+	TE_TFParticleEffect(PROP_BLEED_PARTICLE, damagePosition, angles);
+}
+
+void DispatchPropBreakEffect(int entity)
+{
+	float center[3], angles[3];
+	SDKCall_CBaseEntity_WorldSpaceCenter(entity, center);
+	GetEntityAbsAngles(entity, angles);
+
+	TE_TFParticleEffect(PROP_BREAK_PARTICLE, center, angles);
+	EmitGameSoundToAll(PROP_BREAK_SOUND, SOUND_FROM_WORLD, .origin = center);
 }
 
 bool IntersectRayWithStaticProp(int index, const float start[3], const float end[3], float &fraction)
@@ -320,6 +353,11 @@ bool IsSeekingTime()
 bool IsAutoTauntActive()
 {
 	return ph_taunt_auto_interval.FloatValue > 0.0 && IsSeekingTime();
+}
+
+bool IsHunterAttack(int attacker)
+{
+	return IsEntityClient(attacker) && TF2_GetClientTeam(attacker) == TFTeam_Hunters && !GameRules_GetProp("m_bTruceActive");
 }
 
 bool ShouldPlayerDealSelfDamage(int client)

@@ -58,6 +58,10 @@ static void OnGameEvent_player_death(Event event, const char[] name, bool dontBr
 		}
 	}
 	
+	// The player can be off flying the camera, but the locked prop is where the body is
+	if (TF2_GetClientTeam(victim) == TFTeam_Props && !g_IsSwitchingTeams[victim])
+		DispatchPropBreakEffect(PHPlayer(victim).LockedProp.IsValid() ? PHPlayer(victim).LockedProp.index : victim);
+	
 	PHPlayer(victim).TogglePropLock(false, false);
 	
 	if (TF2_GetClientTeam(victim) == TFTeam_Props)

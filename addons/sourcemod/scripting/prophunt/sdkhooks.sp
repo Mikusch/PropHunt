@@ -71,7 +71,13 @@ static void CTFPlayer_SpawnPost(int player)
 static Action CTFPlayer_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	if (IsProp(victim))
+	{
 		SelfDamage_OnPropDamaged(attacker, inflictor, weapon);
+
+		// Locked props bleed from their fake prop, which passes the damage on
+		if (!PHPlayer(victim).PropLockEnabled && GetEntProp(victim, Prop_Data, "m_bloodColor") == DONT_BLEED)
+			DispatchPropBleedEffect(victim, attacker, inflictor, damage, damagetype, damagePosition);
+	}
 
 	// Locked players are DAMAGE_NO to keep radius damage away, let direct damage through
 	if (PHPlayer(victim).PropLockEnabled)

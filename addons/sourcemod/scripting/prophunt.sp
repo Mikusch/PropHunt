@@ -117,6 +117,7 @@ public void OnPluginStart()
 	SelfDamage_Init();
 	
 	PSM_AddNormalSoundHook(NormalSoundHook);
+	PSM_AddTempEntHook("TFBlood", TempEnt_TFBlood);
 	
 	LoadTranslations("common.phrases");
 	LoadTranslations("prophunt.phrases");
@@ -423,6 +424,10 @@ void Precache()
 	PrecacheSound(DECOY_PLACE_SOUND);
 	PrecacheScriptSound(DECOY_BREAK_SOUND);
 	PrecacheParticleSystem(DECOY_BREAK_PARTICLE);
+	
+	PrecacheParticleSystem(PROP_BLEED_PARTICLE);
+	PrecacheParticleSystem(PROP_BREAK_PARTICLE);
+	PrecacheScriptSound(PROP_BREAK_SOUND);
 }
 
 void OnPluginStateChanged(bool enabled)
@@ -1057,6 +1062,15 @@ static Action NormalSoundHook(int clients[MAXPLAYERS], int &numClients, char sam
 {
 	// Pain sounds would tell locked props apart from decoys
 	if (IsEntityClient(entity) && PHPlayer(entity).PropLockEnabled && (StrContains(sample, "_pain", false) != -1 || StrContains(sample, "_autoonfire", false) != -1))
+		return Plugin_Stop;
+	
+	return Plugin_Continue;
+}
+
+static Action TempEnt_TFBlood(const char[] te_name, const int[] players, int numClients, float delay)
+{
+	int entity = TE_ReadNum("entindex");
+	if (IsEntityClient(entity) && IsClientInGame(entity) && GetEntProp(entity, Prop_Data, "m_bloodColor") == DONT_BLEED)
 		return Plugin_Stop;
 	
 	return Plugin_Continue;

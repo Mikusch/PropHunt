@@ -273,6 +273,8 @@ static Action LockedProp_OnTakeDamage(int victim, int &attacker, int &inflictor,
 	if (!IsClientInGame(owner) || !IsPlayerAlive(owner) || TF2_GetClientTeam(owner) != TFTeam_Props || !PHPlayer(owner).PropLockEnabled)
 		return Plugin_Handled;
 
+	DispatchPropBleedEffect(victim, attacker, inflictor, damage, damagetype, damagePosition);
+
 	if (inflictor == -1)
 		inflictor = attacker != -1 ? attacker : 0;
 
@@ -287,7 +289,7 @@ static Action LockedProp_OnTakeDamage(int victim, int &attacker, int &inflictor,
 static Action Decoy_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	// base_boss must not run its own damage logic
-	if (!IsDecoy(victim) || !IsEntityClient(attacker) || TF2_GetClientTeam(attacker) != TFTeam_Hunters || GameRules_GetProp("m_bTruceActive"))
+	if (!IsDecoy(victim) || !IsHunterAttack(attacker))
 		return Plugin_Handled;
 
 	SelfDamage_OnPropDamaged(attacker, inflictor, weapon);
@@ -295,6 +297,8 @@ static Action Decoy_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	int amount = RoundToFloor(damage);
 	if (amount <= 0)
 		return Plugin_Handled;
+
+	DispatchPropBleedEffect(victim, attacker, inflictor, damage, damagetype, damagePosition);
 
 	int health = GetEntProp(victim, Prop_Data, "m_iHealth") - amount;
 	SetEntProp(victim, Prop_Data, "m_iHealth", health);
@@ -330,6 +334,8 @@ static void BreakDecoy(int decoy, int attacker)
 		PrintHintText(owner, "%t", "PH_Decoy_Destroyed");
 		Forward_OnDecoyDestroyed(owner, attacker);
 	}
+
+	DispatchPropBreakEffect(decoy);
 
 	float center[3];
 	SDKCall_CBaseEntity_WorldSpaceCenter(decoy, center);

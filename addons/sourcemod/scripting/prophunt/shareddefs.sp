@@ -20,6 +20,10 @@
 #define DECOY_BREAK_SOUND		"Game.HappyBirthdayNoiseMaker"
 #define DECOY_BREAK_PARTICLE	"bday_confetti"
 
+#define PROP_BLEED_PARTICLE		"merasmus_blood"
+#define PROP_BREAK_PARTICLE		"merasmus_object_spawn"
+#define PROP_BREAK_SOUND		"Halloween.Merasmus_Hiding_Explode"
+
 #define CONTROL_POINT_MODEL			"models/props_gameplay/cap_point_base.mdl"
 #define CONTROL_POINT_GLOW_COLOR	"64 255 64 255"
 
