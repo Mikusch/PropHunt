@@ -23,6 +23,7 @@ void ConVars_Init()
 	ph_hunter_damage_modifier_projectile = CreateConVar("ph_hunter_damage_modifier_projectile", "0.33", "Modifier of self-damage taken from projectiles.");
 	ph_hunter_damage_modifier_scoutprimary_push = CreateConVar("ph_hunter_damage_modifier_scoutprimary_push", "5.0", "Modifier of self-damage taken from the Shortstop's shove ability.");
 	ph_hunter_setup_freeze = CreateConVar("ph_hunter_setup_freeze", "1", "When set, Hunters can not move or attack during setup.");
+	ph_hunter_grapplinghook_enabled = CreateConVar("ph_hunter_grapplinghook_enabled", "1", "When set, Hunters receive a Grappling Hook.");
 	ph_last_prop_speed_boost = CreateConVar("ph_last_prop_speed_boost", "1", "When set, the last prop receives a speed boost.");
 	ph_last_prop_stun_duration = CreateConVar("ph_last_prop_stun_duration", "15.0", "Duration of the stun on all Hunters when only one prop is left, in seconds. The round timer is extended by the same amount. Set to 0 to disable the stun.", _, true, 0.0);
 	ph_chat_tip_interval = CreateConVar("ph_chat_tip_interval", "240.0", "Interval at which tips are printed in chat, in seconds. Set to 0 to disable chat tips.");

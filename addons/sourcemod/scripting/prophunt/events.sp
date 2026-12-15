@@ -118,7 +118,7 @@ static void OnGameEvent_post_inventory_application(Event event, const char[] nam
 		// Fixes an exploit where you could keep your hunter weapons as a prop
 		TF2_RemoveAllWeapons(client);
 	}
-	else if (TF2_GetClientTeam(client) == TFTeam_Hunters)
+	else if (TF2_GetClientTeam(client) == TFTeam_Hunters && ph_hunter_grapplinghook_enabled.BoolValue)
 	{
 		Handle item = TF2Items_CreateItem(PRESERVE_ATTRIBUTES);
 		

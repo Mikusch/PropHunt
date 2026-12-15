@@ -49,6 +49,7 @@ ConVar ph_hunter_damage_modifier_flamethrower;
 ConVar ph_hunter_damage_modifier_projectile;
 ConVar ph_hunter_damage_modifier_scoutprimary_push;
 ConVar ph_hunter_setup_freeze;
+ConVar ph_hunter_grapplinghook_enabled;
 ConVar ph_last_prop_speed_boost;
 ConVar ph_last_prop_stun_duration;
 ConVar ph_bonus_refresh_interval;
